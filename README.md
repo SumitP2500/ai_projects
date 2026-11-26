@@ -23,6 +23,8 @@ Getting started with LLM APIs through Groq and Gemini using the OpenAI-compatibl
 
 Libraries used: `openai`, `python-dotenv`, `gradio`, `requests`, `beautifulsoup4`.
 
+Practice: [assignments.md](assignments.md#day-1) has five follow-up assignments for Day 1, each with a short reading.
+
 ![LLM Arena](pics/arena_battle.png)
 ![AI Website Summarizer](pics/web_summarizer.png)
 
