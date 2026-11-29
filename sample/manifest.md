@@ -1,6 +1,6 @@
 # Manifest: sample/
 
-Day 1 starter scripts for calling an LLM API. Details in [README.md](README.md).
+Day 1 starter scripts for calling an LLM API, plus the Day 2 memory demo. Details in [README.md](README.md).
 
 | File | Type | Purpose |
 |---|---|---|
@@ -8,5 +8,6 @@ Day 1 starter scripts for calling an LLM API. Details in [README.md](README.md).
 | [manifest.md](manifest.md) | Doc | This file |
 | [available_llm.py](available_llm.py) | Script | Lists all models available on the Groq account |
 | [first_convs.py](first_convs.py) | Script | First chat completion using system and user roles |
+| [memory_demo.py](memory_demo.py) | Script (Day 2) | LangChain demo: shows the model "remembering" a name because the history is re-sent via `MessagesPlaceholder` |
 
-External dependencies: `openai`, `python-dotenv`. Requires `GROQ_API_KEY` in `.env`.
+External dependencies: `openai`, `python-dotenv` (Day 1); `langchain-openai`, `langchain-core`, `python-dotenv` (Day 2). Requires `GROQ_API_KEY` in `.env`.

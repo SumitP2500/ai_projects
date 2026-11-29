@@ -1,11 +1,12 @@
 # Sample Scripts
 
-Two tiny scripts that were the very first hands-on with an LLM API (Day 1). No UI, just plain Python that talks to a model and prints the result.
+Tiny scripts for first hands-on with an LLM API: two from Day 1 and one from Day 2. No UI, just plain Python that talks to a model and prints the result.
 
-| Script | What it does |
-|---|---|
-| [available_llm.py](available_llm.py) | Lists every model your Groq account can use |
-| [first_convs.py](first_convs.py) | Sends a first chat message (system + user role) and prints the reply |
+| Script | Day | What it does |
+|---|---|---|
+| [available_llm.py](available_llm.py) | 1 | Lists every model your Groq account can use |
+| [first_convs.py](first_convs.py) | 1 | Sends a first chat message (system + user role) and prints the reply |
+| [memory_demo.py](memory_demo.py) | 2 | LangChain demo: the model "remembers" a name only because the earlier turns are re-sent via `MessagesPlaceholder` ([details](#memory_demopy-day-2)) |
 
 ## Idea
 
@@ -50,5 +51,45 @@ Both scripts print plain text to the terminal, so there are no screenshots.
 
 - `available_llm.py` – one model id per line.
 - `first_convs.py` – a single short, rude-toned suggestion for Mumbai (wording differs on each run).
+
+---
+
+## memory_demo.py (Day 2)
+
+File: [memory_demo.py](memory_demo.py). A LangChain script showing that a chat model has **no built-in memory**.
+
+### Idea
+
+Each API call is independent. If you want the model to know what was said earlier, you must send those earlier turns again. The script does exactly that:
+
+1. A `ChatPromptTemplate.from_messages([...])` with three parts:
+   - `("system", "You are a friendly tutor.")`: the personality, as in `first_convs.py`.
+   - `MessagesPlaceholder("history")`: a slot where past turns are inserted.
+   - `("human", "{question}")`: the new question.
+2. `ChatOpenAI(...)` pointed at Groq (`openai/gpt-oss-120b`, `temperature=0.3`).
+3. `chain = prompt | model` (the `|` pipes the filled prompt into the model).
+4. A hand-made history: `HumanMessage("My name is Sumit.")` and `AIMessage("Hi Sumit!")`.
+5. `chain.invoke({"history": history, "question": "What's my name?"})` answers "Your name is Sumit." because we re-sent the history, not because the model remembered.
+
+### Libraries used and why
+
+| Library | Why |
+|---|---|
+| `langchain-openai` | `ChatOpenAI`, LangChain's chat model wrapper; works with Groq through `base_url`. |
+| `langchain-core` | `ChatPromptTemplate`, `MessagesPlaceholder`, `HumanMessage`, `AIMessage`. |
+| `python-dotenv` | Loads `GROQ_API_KEY` from `.env`. |
+
+### Setup and run
+
+```
+pip install langchain-openai langchain-core python-dotenv
+py sample\memory_demo.py
+```
+
+### Output
+
+![Memory demo output](../pics/memory_demo.png)
+
+The terminal prints `Your name is Sumit.` Remove the `history` messages and the model can no longer answer.
 
 [← Back to main README](../README.md)
