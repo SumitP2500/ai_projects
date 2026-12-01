@@ -1,12 +1,13 @@
 # Sample Scripts
 
-Tiny scripts for first hands-on with an LLM API: two from Day 1 and one from Day 2. No UI, just plain Python that talks to a model and prints the result.
+Tiny scripts for first hands-on with an LLM API: two from Day 1 and two from Day 2. No UI, just plain Python that talks to a model and prints the result.
 
 | Script | Day | What it does |
 |---|---|---|
 | [available_llm.py](available_llm.py) | 1 | Lists every model your Groq account can use |
 | [first_convs.py](first_convs.py) | 1 | Sends a first chat message (system + user role) and prints the reply |
 | [memory_demo.py](memory_demo.py) | 2 | LangChain demo: the model "remembers" a name only because the earlier turns are re-sent via `MessagesPlaceholder` ([details](#memory_demopy-day-2)) |
+| [memory_chat.py](memory_chat.py) | 2 | Interactive chat loop that appends every question and answer to `history`, so memory builds itself ([details](#memory_chatpy-day-2)) |
 
 ## Idea
 
@@ -91,5 +92,38 @@ py sample\memory_demo.py
 ![Memory demo output](../pics/memory_demo.png)
 
 The terminal prints `Your name is Sumit.` Remove the `history` messages and the model can no longer answer.
+
+---
+
+## memory_chat.py (Day 2)
+
+File: [memory_chat.py](memory_chat.py). The follow-up to `memory_demo.py`: nothing is hard-coded any more, the chat loop builds the history itself.
+
+### Idea
+
+Same prompt as the memory demo (`system` + `MessagesPlaceholder("history")` + `human`), wrapped in a `while True` loop:
+
+1. `history = []` starts empty.
+2. Read a question with `input()`; `quit` or `exit` stops the loop.
+3. `chain.invoke({"history": history, "question": question})` sends everything said so far.
+4. Print the reply, then append `HumanMessage(question)` and `AIMessage(answer)` so the next turn can see them.
+5. Print `(history now has N messages)`. It grows by 2 per turn, so the prompt (and token cost) grows too.
+
+### Libraries used and why
+
+Same as `memory_demo.py`: `langchain-openai`, `langchain-core`, `python-dotenv`.
+
+### Setup and run
+
+```
+pip install langchain-openai langchain-core python-dotenv
+py sample\memory_chat.py
+```
+
+### Output
+
+![Memory chat output](../pics/memory_chat.png)
+
+After "my name is sumit" the bot still knows the name four turns later. Asked for the wife's name, which was never mentioned, it says it has no information. Memory is only what was sent in `history`.
 
 [← Back to main README](../README.md)
