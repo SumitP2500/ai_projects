@@ -48,8 +48,8 @@ Note: the two models are called one after the other, so a battle takes roughly t
 ## How to run
 
 ```
-cd llm_arena
-py .\arena_app.py
+cd projects/llm-arena
+py .\app.py
 ```
 
 The terminal prints a local URL (`http://127.0.0.1:7860`) and a temporary public `gradio.live` link (valid up to about a week). Open either in a browser.
@@ -58,10 +58,10 @@ The terminal prints a local URL (`http://127.0.0.1:7860`) and a temporary public
 
 Starting the app in the terminal:
 
-![Terminal output after starting the arena](../pics/arena_battle_cmd.png)
+![Terminal output after starting the arena](assets/arena_battle_cmd.png)
 
 The UI after asking "What is AI Harness?" and clicking **Battle!**. Gemini is on the left, gpt-oss-120b on the right:
 
-![LLM Arena comparing two models](../pics/arena_battle.png)
+![LLM Arena comparing two models](assets/arena_battle.png)
 
-[← Back to main README](../README.md)
+[← Back to main README](../../README.md)

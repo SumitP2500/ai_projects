@@ -7,9 +7,10 @@ from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv(), override=True)
 
 # Functions
+# NOTE: stub tool. It ignores the city and always returns the same text (no real weather API).
 def get_weather(city: str) -> str:
     """Get the current weather for a given city"""
-    return f"The weather in {city} is very hot, 28 degress c."
+    return f"The weather in {city} is very hot, 28 degrees c."
 
 def add(a: float, b: float) -> float:
     """Add two numbers together."""
@@ -23,7 +24,7 @@ def get_population(city: str) -> str:
     """Get the approximate population of a major city."""
     data = {
         "new york": "8.5 million",
-        "landon": "9 million",
+        "london": "9 million",
         "bangalore": "13 million",
         "mumbai": "14 million",
     }
@@ -31,7 +32,7 @@ def get_population(city: str) -> str:
 
 TOOLS = [get_weather, add, multiply, get_population]
 
-#Build the Agrent
+# Build the agent
 from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 

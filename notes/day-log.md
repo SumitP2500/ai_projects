@@ -1,0 +1,91 @@
+# Day-wise learning log
+
+A day-wise log of what I build while learning AI. Each day has a short summary here; click through to the folder README for the idea, libraries used, how to run and what the output looks like.
+
+| Day | Focus |
+|---|---|
+| [Day 1](#day-1) | First LLM API calls, a two-model comparison app and a website summarizer |
+| [Day 2](#day-2) | LangChain basics (LCEL chains), conversation memory by passing history, and a first tool-calling agent with a chat UI |
+| [Day 3](#day-3) | Agents with LangChain (`create_agent`, one tool then four), and embeddings with cosine similarity as the first step towards RAG |
+
+---
+
+## Day 1
+
+Getting started with LLM APIs through Groq and Gemini using the OpenAI-compatible Python SDK. Two small scripts and two small Gradio apps.
+
+| # | Project | Type | What it does | Details |
+|---|---|---|---|---|
+| 1 | List models | Script | Prints all models available on the Groq account | [01-basics](../01-basics/README.md#list_modelspy-and-first_conversationpy-day-1) |
+| 2 | First conversation | Script | First chat call with system and user roles (a "rude travel guide") | [01-basics](../01-basics/README.md#list_modelspy-and-first_conversationpy-day-1) |
+| 3 | LLM Arena | Gradio app | Sends one prompt to Gemini and gpt-oss-120b and shows both answers side by side with voting | [projects/llm-arena](../projects/llm-arena/README.md) |
+| 4 | AI Website Summarizer | Gradio app | Fetches a web page and summarizes it with an LLM | [projects/web-summarizer](../projects/web-summarizer/README.md) |
+
+Libraries used: `openai`, `python-dotenv`, `gradio`, `requests`, `beautifulsoup4`.
+
+Practice: [assignments.md](assignments.md#day-1) has five follow-up assignments for Day 1, each with a short reading.
+
+![LLM Arena](../projects/llm-arena/assets/arena_battle.png)
+![AI Website Summarizer](../projects/web-summarizer/assets/web_summarizer.png)
+
+---
+
+## Day 2
+
+Moving from raw SDK calls to **LangChain**, then to a first **agent**. Scripts: a reusable chain (prompt | model | parser), a demo that an LLM has no memory of its own and "remembers" only because we re-send the conversation history, a chat loop where that history builds itself, and a tiny agent with a price-lookup tool wrapped in a Gradio chat UI.
+
+| # | Project | Type | What it does | Details |
+|---|---|---|---|---|
+| 1 | Website summarizer (LangChain) | Script | Same idea as the Day 1 summarizer, rebuilt as a LangChain chain: `prompt \| model \| parser` | [01-basics](../01-basics/README.md#langchain_summarizerpy-day-2) |
+| 2 | Memory demo | Script | Passes earlier turns into the prompt via `MessagesPlaceholder` so the model can answer "What's my name?" | [01-basics](../01-basics/README.md#memory_demopy-day-2) |
+| 3 | Memory chat | Script | Interactive chat loop: after every turn the question and answer are appended to `history`, so memory builds itself | [01-basics](../01-basics/README.md#memory_chatpy-day-2) |
+| 4 | Tiny chat agent | Gradio app | An LLM + one tool (`get_price`) + a hand-written loop: the model decides when to look up a shop price; served through `gr.ChatInterface` | [projects/tiny-chat-agent](../projects/tiny-chat-agent/README.md) |
+
+Libraries used: `langchain-openai`, `langchain-core`, `python-dotenv` (plus `requests` and `beautifulsoup4` through the shared scraper), and `openai` + `gradio` for the tiny agent.
+
+Key ideas learned:
+
+- **LCEL chain**: the `|` operator pipes the output of one step into the next, so `prompt | model | parser` is one runnable object you call with `.invoke({...})`.
+- **LLMs are stateless**: each call is independent. "Memory" means we put past `HumanMessage` / `AIMessage` turns back into the prompt ourselves.
+- **Memory can build itself**: in a chat loop, append each new question and answer to `history` after every turn. It grows by 2 messages per turn, and that growing list is what you pay for in tokens.
+- **Memory is only what you send**: the bot recalled "Sumit" but said "I don't have any information" about a wife it was never told about.
+- **An agent is an LLM + tools + a loop**: a tool is a plain Python function described to the model with a JSON schema. The model asks for it (`tool_calls`), our code runs it, and the result goes back as a `tool` role message so the model can answer.
+- **Tools ground the answer in data**: prices come from our own dict, not from the model's guess. An unknown item (earphone) returned `₹unknown`, because the tool has no better fallback.
+- **A chat UI is not memory**: Gradio passes `history` to the chat function, but `agent(message)` ignores it, so the tiny agent forgets each turn. Passing `history` into the agent is the next step.
+
+Readings: [readings/day2.md](readings/day2.md) has a short free reading list (about 35 minutes) for Day 2.
+
+![LangChain website summarizer](../01-basics/assets/langchain_summarizer.png)
+![Memory demo](../01-basics/assets/memory_demo.png)
+![Memory chat](../01-basics/assets/memory_chat.png)
+![Tiny chat agent](../projects/tiny-chat-agent/assets/tiny_agent.png)
+
+---
+
+## Day 3
+
+Two threads. First, **agents without writing the tool loop**: LangChain's `create_agent` takes plain Python functions and runs the call-tool-answer loop itself, which Day 2 did by hand. Second, the start of **RAG**: turning text into embedding vectors and comparing them with cosine similarity.
+
+| # | Project | Type | What it does | Details |
+|---|---|---|---|---|
+| 1 | LangChain agent, one tool | Script | `create_agent` with `get_weather`; the model calls the tool for weather and skips it for small talk | [01-basics](../01-basics/README.md#langchain_agent_single_toolpy-day-3) |
+| 2 | LangChain agent, four tools | Script | Weather, add, multiply and population tools; handles multi-tool and out-of-scope questions | [01-basics](../01-basics/README.md#langchain_agent_multi_toolpy-day-3) |
+| 3 | Embeddings and cosine similarity | Concept script | Encodes two sentences with `all-MiniLM-L6-v2` (384 numbers each) and compares them | [02-concepts/embeddings](../02-concepts/embeddings/README.md) |
+
+Libraries used: `langchain`, `langchain-groq` (agents), `sentence-transformers` and `numpy` (embeddings).
+
+Key ideas learned:
+
+- **A framework hides the loop**: `create_agent` does what the hand-written loop in [tiny-chat-agent/agent.py](../projects/tiny-chat-agent/agent.py) does, from a list of functions and their docstrings. The docstring is the tool description the model reads.
+- **The model decides when to use tools, with no explicit rules**: "How are you today?" and "who wrote Romeo and Juliet?" got no tool call, while "weather of Tokyo and 12 times 12" got two calls in one turn.
+- **Tool output is only as good as the tool**: `get_weather` is a stub that ignores the city, and a typo in the population dict ("landon") would have made London return "no data".
+- **Embeddings capture meaning, not spelling**: "A cat is sleeping on the couch" and "A kitten is napping on the sofa" share almost no words but score 0.76 cosine similarity.
+- **Cosine similarity**: `dot(v1, v2) / (norm(v1) * norm(v2))` compares the direction of two vectors. It is the core of semantic search, which RAG builds on.
+
+Next: store embeddings for several documents, retrieve the closest to a question, and pass them to the model (RAG).
+
+![LangChain single-tool agent](../01-basics/assets/langchain_agent_single_tool.png)
+![LangChain multi-tool agent](../01-basics/assets/langchain_agent_multi_tool.png)
+![Embeddings](../02-concepts/embeddings/embeddings.png)
+
+[← Back to main README](../README.md)

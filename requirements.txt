@@ -1,0 +1,11 @@
+openai
+python-dotenv
+gradio
+requests
+beautifulsoup4
+langchain
+langchain-core
+langchain-openai
+langchain-groq
+sentence-transformers
+numpy

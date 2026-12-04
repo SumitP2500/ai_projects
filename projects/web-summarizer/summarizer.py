@@ -1,7 +1,11 @@
 import os
+import sys
+from pathlib import Path
 from openai import OpenAI
 from dotenv import load_dotenv
-from web_scraper import fetch_website_contents
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, so `common` is importable
+from common.web_scraper import fetch_website_contents
 
 load_dotenv()          # <-- this reads your .env file
 client = OpenAI(

@@ -7,11 +7,12 @@ from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv(), override=True)
 
 # Functions
+# NOTE: stub tool. It ignores the city and always returns the same text (no real weather API).
 def get_weather(city: str) -> str:
     """Get the current weather for a given city"""
-    return f"The weather in {city} is very hot, 28 degress c."
+    return f"The weather in {city} is very hot, 28 degrees c."
 
-#Build the Agrent
+# Build the agent
 from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 

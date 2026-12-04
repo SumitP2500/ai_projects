@@ -44,13 +44,14 @@ pip install openai gradio python-dotenv
 From this folder (`app.py` imports `agent`):
 
 ```
+cd projects/tiny-chat-agent
 py agent.py     # two test questions in the terminal
 py app.py       # chat UI; open the local link it prints (http://127.0.0.1:7860)
 ```
 
 ## Output
 
-![Smart Shop Assistant](../pics/tiny_agent.png)
+![Smart Shop Assistant](assets/tiny_agent.png)
 
 - "What is the price of Shoes?" → the tool is called and the answer is **₹799**.
 - "What is the price of earphone?" → not in the dict, so the tool returns `₹unknown` and the model repeats it.
@@ -58,8 +59,9 @@ py app.py       # chat UI; open the local link it prints (http://127.0.0.1:7860)
 
 ## Known limits / next steps
 
-- **No memory**: pass Gradio's `history` into `agent()` (as in [sample/memory_chat.py](../sample/README.md#memory_chatpy-day-2)).
+- **No memory**: pass Gradio's `history` into `agent()` (as in [01-basics/memory_chat.py](../../01-basics/README.md#memory_chatpy-day-2)).
+- **Framework version**: the same idea with LangChain's `create_agent` is in [01-basics](../../01-basics/README.md#langchain_agent_single_toolpy-day-3). Comparing it with this hand-written loop shows what the framework hides.
 - **Unknown items** show a raw `₹unknown`; better to return a clear "not found" message and list the known items.
 - Only one round of tool calls is handled; there is no real loop for multi-step tool use yet.
 
-[← Back to main README](../README.md)
+[← Back to main README](../../README.md)

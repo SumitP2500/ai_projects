@@ -14,9 +14,9 @@ Instead of reading a whole page, let a model do it. The app:
 
 | File | Role |
 |---|---|
-| [app_summary.py](app_summary.py) | Gradio UI: URL textbox in, markdown summary out. This is the file you run. |
+| [app.py](app.py) | Gradio UI: URL textbox in, markdown summary out. This is the file you run. |
 | [summarizer.py](summarizer.py) | `summarize(url)`: fetches the page, builds the prompt, calls the Groq model `openai/gpt-oss-120b`. |
-| [web_scraper.py](web_scraper.py) | `fetch_website_contents(url)`: downloads and cleans the page text. Adds `https://` if missing and returns a readable error message if the fetch fails. |
+| [common/web_scraper.py](../../common/web_scraper.py) | `fetch_website_contents(url)`: downloads and cleans the page text. Adds `https://` if missing and returns a readable error message if the fetch fails. Shared with the LangChain summarizer in [01-basics](../../01-basics/README.md#langchain_summarizerpy-day-2). |
 
 ## Libraries used and why
 
@@ -44,11 +44,11 @@ Instead of reading a whole page, let a model do it. The app:
 
 ## How to run
 
-Run from inside the folder, because `app_summary.py` imports its sibling modules directly:
+Run from inside the folder, because `app.py` imports `summarizer.py` directly (which in turn finds `common/` from the repo root):
 
 ```
-cd web_summarizer
-py .\app_summary.py
+cd projects/web-summarizer
+py .\app.py
 ```
 
 The terminal prints a local URL (`http://127.0.0.1:7860`) and a temporary public `gradio.live` link (valid up to about a week). Open either in a browser, enter a URL and click **Submit**.
@@ -57,15 +57,15 @@ The terminal prints a local URL (`http://127.0.0.1:7860`) and a temporary public
 
 Starting the app in the terminal:
 
-![Terminal output after starting the summarizer](../pics/web_summarizer_cmd.png)
+![Terminal output after starting the summarizer](assets/web_summarizer_cmd.png)
 
 Summary of `https://www.mumbaimirror.com/` shown in the browser:
 
-![AI Website Summarizer result](../pics/web_summarizer.png)
+![AI Website Summarizer result](assets/web_summarizer.png)
 
 ## Known limitations
 
 - Pages that render their content with JavaScript will return little text, since only the raw HTML is fetched.
 - Very large pages are sent in full and may exceed the model's context limit.
 
-[← Back to main README](../README.md)
+[← Back to main README](../../README.md)
