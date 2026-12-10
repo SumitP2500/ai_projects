@@ -23,6 +23,8 @@ Getting started with LLM APIs through Groq and Gemini using the OpenAI-compatibl
 
 Libraries used: `openai`, `python-dotenv`, `gradio`, `requests`, `beautifulsoup4`.
 
+Readings: [readings/day1.md](readings/day1.md) has a short free reading list (about 35 minutes) for Day 1.
+
 Practice: [assignments.md](assignments.md#day-1) has five follow-up assignments for Day 1, each with a short reading.
 
 ![LLM Arena](../projects/llm-arena/assets/arena_battle.png)
@@ -83,6 +85,8 @@ Key ideas learned:
 - **Cosine similarity**: `dot(v1, v2) / (norm(v1) * norm(v2))` compares the direction of two vectors. It is the core of semantic search, which RAG builds on.
 
 Next: store embeddings for several documents, retrieve the closest to a question, and pass them to the model (RAG).
+
+Readings: [readings/day3.md](readings/day3.md) has a short free reading list (about 40 minutes) for Day 3.
 
 ![LangChain single-tool agent](../01-basics/assets/langchain_agent_single_tool.png)
 ![LangChain multi-tool agent](../01-basics/assets/langchain_agent_multi_tool.png)
