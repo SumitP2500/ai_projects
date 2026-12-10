@@ -224,3 +224,4 @@ __marimo__/
 
 # AI
 .gradio
+02-concepts/embeddings/chroma_db/*
