@@ -128,6 +128,8 @@ Readings: [readings/day4.md](readings/day4.md) has a short free reading list (ab
 
 Practice: [assignments.md](assignments.md#day-4) has four follow-up assignments for Day 4.
 
+Personal class notes: [private notes repo](https://github.com/SumitP2500/notes/tree/main/ai_projects) (private, owner access only).
+
 ![Chunking](../02-concepts/embeddings/chunk.png)
 ![RAG question](../02-concepts/embeddings/rag_question.png)
 ![Chat with your PDF](../projects/chat-with-pdf/assets/chat_from_pdf.png)
