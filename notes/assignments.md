@@ -90,3 +90,161 @@ Add `votes.csv` to `.gitignore` if you don't want votes committed.
 **Stretch:** randomly choose which model goes on which side, and hide the model names until after the vote. The paper does this to keep voters from favouring a name they know.
 
 *Where this leads:* evals, and keeping the checker separate from the maker.
+
+---
+
+## Day 2
+
+Covers only Day 2 work: LCEL chains, passing history as memory, and the hand-written tool loop. Frameworks that run the tool loop for you and embeddings come on Day 3, so they are not used here.
+
+### Readings (about 15 minutes in total)
+
+Pick from [readings/day2.md](readings/day2.md): the LangChain chains items before A1, the memory items before A2, and the tool-calling items before A3 and A4.
+
+### A1. Chain with structured output
+
+- [ ] Done
+
+**Concept:** a chain is `prompt | model | parser`, and the parser decides what shape the result has.
+
+**Task:** copy `01-basics/langchain_summarizer.py` to a new script. Change the prompt to ask for a summary as JSON with `title`, `summary` and `key_points` (a list of three strings). End the chain with `JsonOutputParser` (from `langchain_core.output_parsers`) instead of the string parser. Print each field on its own line.
+
+**Done when:** the result is a Python `dict` (check with `type(result)`), and a page that makes the model add extra text does not crash the script. Handle the parse error with `try/except` and print a friendly message.
+
+### A2. Memory with a limit
+
+- [ ] Done
+
+**Concept:** history grows by 2 messages per turn, and you pay for all of it on every call.
+
+**Task:** change a copy of `01-basics/memory_chat.py` so only the last 6 messages (3 turns) are sent to the model. Print the number of messages sent on every turn.
+
+**Done when:** you tell the bot your name in turn 1, chat for five more turns, and then ask "What's my name?". Note what it answers and why.
+
+**Try also:** instead of dropping old messages, keep the first message plus the last 4. Compare the answers.
+
+### A3. Fix the tiny agent's memory
+
+- [ ] Done
+
+**Concept:** Gradio hands `history` to `chat(message, history)`, but `agent(message)` ignores it.
+
+**Task:** in a copy of `projects/tiny-chat-agent`, change `agent()` to accept the earlier turns and put them in the `messages` list before the new question. Gradio's `history` format depends on the version; print it once to see the shape before converting it.
+
+**Done when:** "My name is Sumit", then "What did I tell you my name was?" is answered correctly, and "How much are the shoes?" still calls the tool.
+
+### A4. A second tool, still by hand
+
+- [ ] Done
+
+**Concept:** adding a tool means a function, a JSON schema and a branch in the loop that runs it.
+
+**Task:** add `get_stock(item)` backed by a `STOCK` dict. Describe it in `tools` and make the loop run whichever tool the model asks for (a small `dict` mapping tool name to function is cleaner than `if/elif`). Replace `₹unknown` with a clear "not found, known items are ..." message for both tools.
+
+**Done when:** "Are shoes in stock and what do they cost?" makes the model call both tools and answer in one sentence, and an unknown item gives the clear message.
+
+*Where this leads:* a framework can do this loop for you, which is the next step.
+
+---
+
+## Day 3
+
+Covers only Day 3 work: `create_agent` with tools and embeddings with cosine similarity. Splitting documents, vector stores and answering from retrieved text come on Day 4, so they are not used here.
+
+### Readings (about 15 minutes in total)
+
+Pick from [readings/day3.md](readings/day3.md): sections 1 and 2 before A1 and A2, section 3 before A3 and A4.
+
+### A1. Real tools instead of stubs
+
+- [ ] Done
+
+**Concept:** `get_weather` ignores the city, so the agent sounds sure about made-up data. The docstring is what the model reads.
+
+**Task:** in a copy of `01-basics/langchain_agent_multi_tool.py`, replace the stub with a tool that calls a free weather API (for example Open-Meteo, which needs no key). The tool should take a city name, and return a clear message if the city is not found. Fix the population lookup in the same way so an unknown city returns a message that says so.
+
+**Done when:** "Weather in Pune and Tokyo" returns two different, real answers, and "population of Atlantis" gets an honest "no data" answer.
+
+### A2. Watch the agent think
+
+- [ ] Done
+
+**Concept:** you only trust an agent if you can see which tools it called and with what arguments.
+
+**Task:** print every message in the agent's result (`result["messages"]`) with its type: human, AI tool request, tool result, final AI answer. Run four questions: small talk, one tool, two tools in one turn, and a question needing the output of one tool as the input of another (for example, "multiply the population of Tokyo by 2").
+
+**Done when:** you have written one line per question saying how many tool calls happened and why. Note what the agent did on the last one.
+
+### A3. Which sentences are close?
+
+- [ ] Done
+
+**Concept:** cosine similarity measures closeness of meaning, and a good threshold comes from looking at real scores.
+
+**Task:** write a script that embeds at least 10 sentences about 3 topics (for example pets, cooking, cricket) and prints a similarity table. Add two tricky pairs: same words with opposite meaning ("I love this phone" / "I hate this phone") and different words with the same meaning.
+
+**Done when:** you have noted the lowest score among same-topic pairs and the highest among different-topic pairs, and picked a threshold from them. Write down where it failed (the opposite-meaning pair is the one to watch).
+
+### A4. Nearest sentence search
+
+- [ ] Done
+
+**Concept:** semantic search means embed everything once, embed the query, and rank by similarity.
+
+**Task:** take the sentences from A3 and write `search(query, top_n=3)` that returns the closest sentences with their scores. Encode the list once outside the function. Use plain `numpy` (no vector database).
+
+**Done when:** "my dog loves walks" returns pet sentences first, and a query about space returns low scores for everything. Print the scores so you can see the difference.
+
+*Where this leads:* this is retrieval; the next step is storing documents properly and giving the best matches to the model.
+
+---
+
+## Day 4
+
+Covers Day 4 work: chunking, a vector store, retrieve-then-answer and the PDF chat. Use [projects/chat-with-pdf/assets/ProgramingControl.pdf](../projects/chat-with-pdf/assets/ProgramingControl.pdf) or any PDF of your own.
+
+### Readings (about 20 minutes in total)
+
+Pick from [readings/day4.md](readings/day4.md): section 2 before A1, section 3 before A2, and sections 4 and 5 before A3 and A4.
+
+### A1. Find a good chunk size
+
+- [ ] Done
+
+**Concept:** chunk size and overlap change what retrieval finds.
+
+**Task:** write a script that builds the index from a PDF with three settings (for example 200/20, 800/100 and 2000/200) and runs the same five questions against each. Print the chunk count and the top-1 chunk's first 100 characters per question and setting.
+
+**Done when:** you have a small table of which setting retrieved the right chunk for which question, and one sentence on which you would choose and why.
+
+### A2. Show the sources
+
+- [ ] Done
+
+**Concept:** an answer you cannot check is hard to trust, and a refusal is hard to debug without seeing what was retrieved.
+
+**Task:** change `pdf_chat.py` so that each answer is followed by the retrieved chunks (page number and the first 150 characters) in a collapsible section. Use `similarity_search_with_score` to show the score of each chunk.
+
+**Done when:** for "how elseif block works" you can see from the chunks and scores whether the PDF has the answer or retrieval missed it. Write down which it was.
+
+### A3. Remember the conversation
+
+- [ ] Done
+
+**Concept:** the PDF chat answers each question alone, so follow-ups like "explain that again" fail.
+
+**Task:** pass Gradio's `history` into `ask()` and rewrite the follow-up into a standalone question with one extra model call before retrieval (for example "and the else part?" becomes "How does the else part of an if statement work?"). Retrieve with the rewritten question.
+
+**Done when:** "How does an if statement work?" followed by "and the else part?" gets a correct, sourced answer. Print the rewritten question to the terminal so you can see it.
+
+### A4. Handle questions the PDF cannot answer
+
+- [ ] Done
+
+**Concept:** similarity search always returns k chunks, even for an off-topic question, and the model is the only thing stopping a wrong answer.
+
+**Task:** add a score threshold so that if no chunk is close enough, the app answers "I couldn't find that in the document" without calling the model. Find the threshold by testing 5 on-topic and 5 off-topic questions and looking at the best score of each.
+
+**Done when:** all 5 off-topic questions are refused without a model call, and at least 4 of the 5 on-topic questions still get answers. Note any that failed and why.
+
+*Where this leads:* measuring retrieval like this is the start of evaluating a RAG system.

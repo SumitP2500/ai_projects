@@ -9,9 +9,11 @@ Hands-on notes from learning AI development: small scripts, concept experiments 
 | [LLM Arena](projects/llm-arena/README.md) | One prompt, two models (Gemini and gpt-oss-120b), answers side by side with voting | Gradio, OpenAI SDK |
 | [AI Website Summarizer](projects/web-summarizer/README.md) | Paste a URL, get a friendly markdown summary | Gradio, OpenAI SDK, BeautifulSoup |
 | [Tiny Chat Agent](projects/tiny-chat-agent/README.md) | A shop assistant whose LLM decides when to call a price-lookup tool, using a hand-written tool loop | Gradio, OpenAI SDK |
+| [Chat with your PDF](projects/chat-with-pdf/README.md) | Upload a PDF and ask questions; RAG answers only from the document and cites page numbers | Gradio, LangChain, Chroma, sentence-transformers |
 
 ![LLM Arena](projects/llm-arena/assets/arena_battle.png)
 ![Tiny chat agent](projects/tiny-chat-agent/assets/tiny_agent.png)
+![Chat with your PDF](projects/chat-with-pdf/assets/chat_from_pdf.png)
 
 ## Learning path
 
@@ -20,7 +22,8 @@ Hands-on notes from learning AI development: small scripts, concept experiments 
 3. **Memory**: LLMs are stateless, so history is re-sent every turn ([01-basics](01-basics/README.md#memory_demopy-day-2)).
 4. **Tools and agents**: the same agent built by hand and with LangChain ([tiny-chat-agent](projects/tiny-chat-agent/README.md), [01-basics](01-basics/README.md#langchain_agent_single_toolpy-day-3)).
 5. **Embeddings**: text as vectors, the base for search and RAG ([02-concepts](02-concepts/embeddings/README.md)).
-6. *Next: RAG, agent memory, evaluation.*
+6. **RAG**: chunk, embed, store, retrieve, then answer only from the retrieved text ([chunking and RAG scripts](02-concepts/embeddings/README.md#indexpy-and-ragpy-day-4), [chat-with-pdf](projects/chat-with-pdf/README.md)).
+7. *Next: memory for the PDF chat, RAG evaluation, RAG as an agent tool.*
 
 The day-by-day story, with the key ideas learned each day, is in [notes/day-log.md](notes/day-log.md).
 
@@ -29,10 +32,10 @@ The day-by-day story, with the key ideas learned each day, is in [notes/day-log.
 | Folder | Contents |
 |---|---|
 | [01-basics/](01-basics/README.md) | Small single-concept scripts (API calls, memory, chains, LangChain agents) |
-| [02-concepts/](02-concepts/embeddings/README.md) | Study experiments around one idea (embeddings so far) |
+| [02-concepts/](02-concepts/embeddings/README.md) | Study experiments around one idea (embeddings, chunking and a first RAG so far) |
 | [projects/](projects/) | Complete runnable apps, each with its own README and screenshots |
 | [common/](common/web_scraper.py) | Helper code shared between scripts and projects |
-| [notes/](notes/day-log.md) | Day log, reading lists and practice assignments |
+| [notes/](notes/day-log.md) | Day log, reading lists and practice assignments (Days 1 to 4) |
 | [docs/](docs/project-template.md) | The README template every new project follows |
 
 Each project keeps its screenshots in its own `assets/` folder.

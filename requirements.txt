@@ -9,3 +9,8 @@ langchain-openai
 langchain-groq
 sentence-transformers
 numpy
+langchain-text-splitters
+langchain-huggingface
+langchain-chroma
+langchain-community
+pypdf

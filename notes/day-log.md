@@ -7,6 +7,7 @@ A day-wise log of what I build while learning AI. Each day has a short summary h
 | [Day 1](#day-1) | First LLM API calls, a two-model comparison app and a website summarizer |
 | [Day 2](#day-2) | LangChain basics (LCEL chains), conversation memory by passing history, and a first tool-calling agent with a chat UI |
 | [Day 3](#day-3) | Agents with LangChain (`create_agent`, one tool then four), and embeddings with cosine similarity as the first step towards RAG |
+| [Day 4](#day-4) | RAG end to end: chunking, a Chroma vector store, retrieve-then-answer, and a Chat with your PDF app that cites page numbers |
 
 ---
 
@@ -57,6 +58,8 @@ Key ideas learned:
 
 Readings: [readings/day2.md](readings/day2.md) has a short free reading list (about 35 minutes) for Day 2.
 
+Practice: [assignments.md](assignments.md#day-2) has four follow-up assignments for Day 2.
+
 ![LangChain website summarizer](../01-basics/assets/langchain_summarizer.png)
 ![Memory demo](../01-basics/assets/memory_demo.png)
 ![Memory chat](../01-basics/assets/memory_chat.png)
@@ -84,12 +87,49 @@ Key ideas learned:
 - **Embeddings capture meaning, not spelling**: "A cat is sleeping on the couch" and "A kitten is napping on the sofa" share almost no words but score 0.76 cosine similarity.
 - **Cosine similarity**: `dot(v1, v2) / (norm(v1) * norm(v2))` compares the direction of two vectors. It is the core of semantic search, which RAG builds on.
 
-Next: store embeddings for several documents, retrieve the closest to a question, and pass them to the model (RAG).
+Next: store embeddings for several documents, retrieve the closest to a question, and pass them to the model (RAG). That became [Day 4](#day-4).
 
 Readings: [readings/day3.md](readings/day3.md) has a short free reading list (about 40 minutes) for Day 3.
+
+Practice: [assignments.md](assignments.md#day-3) has four follow-up assignments for Day 3.
 
 ![LangChain single-tool agent](../01-basics/assets/langchain_agent_single_tool.png)
 ![LangChain multi-tool agent](../01-basics/assets/langchain_agent_multi_tool.png)
 ![Embeddings](../02-concepts/embeddings/embeddings.png)
+
+---
+
+## Day 4
+
+**RAG (retrieval-augmented generation)**, built up in three steps: split text into chunks, store embeddings and answer a question from the closest chunks, then wrap the same pipeline in an app that chats with an uploaded PDF.
+
+| # | Project | Type | What it does | Details |
+|---|---|---|---|---|
+| 1 | Chunking | Concept script | Recursive (size-based) and HTML-header (structure-based) splitting; a 3-line text became 11 tiny chunks | [02-concepts/embeddings](../02-concepts/embeddings/README.md#chunkpy-day-4) |
+| 2 | Index and RAG question | Concept scripts | `index.py` embeds 4 policy sentences into Chroma; `rag.py` retrieves the top 3 and answers "30 days" from them | [02-concepts/embeddings](../02-concepts/embeddings/README.md#indexpy-and-ragpy-day-4) |
+| 3 | Chat with your PDF | Gradio app | Upload a PDF (4 pages, 22 chunks), ask questions, get answers that cite `Sources: page X` | [projects/chat-with-pdf](../projects/chat-with-pdf/README.md) |
+
+Libraries used: `langchain-text-splitters`, `langchain-huggingface`, `langchain-chroma`, `langchain-community` + `pypdf` (PDF loading), `langchain-openai` (Groq chat model), `gradio`.
+
+Key ideas learned:
+
+- **RAG has two phases**: index (load, split, embed, store) once, then per question embed, retrieve and generate. Only the question is embedded at query time.
+- **Chunk size is a trade-off**: too small and a chunk loses its context (the `chunk_size=20` demo), too large and the match gets vague. Overlap (100 of 800 characters in the PDF app) keeps edge sentences from being cut off.
+- **A structure splitter needs structure**: `HTMLHeaderTextSplitter` returned one chunk for plain text because there were no headers to split on.
+- **Retrieval works on meaning**: "How long do I have to return something?" found "refunds within 30 days" with no shared keywords.
+- **The prompt makes it grounded**: "use ONLY the context, otherwise say you don't know" plus `temperature=0` keeps the model from guessing.
+- **Metadata gives citations**: each page keeps its page number, so the context is labelled `[page 3]` and the answer can list its sources.
+- **A refusal can mean two things**: "I couldn't find that in the document" for "how elseif block works" is the prompt doing its job, but it may be a retrieval miss rather than missing content. Check the retrieved chunks.
+- **Same gaps as before**: the PDF chat ignores Gradio's `history`, so it has no memory of earlier questions (as with the Day 2 tiny agent).
+
+Next: pass `history` into the PDF chat, show retrieved chunks, add a similarity threshold, and persist the index.
+
+Readings: [readings/day4.md](readings/day4.md) has a short free reading list (about 45 minutes) for Day 4.
+
+Practice: [assignments.md](assignments.md#day-4) has four follow-up assignments for Day 4.
+
+![Chunking](../02-concepts/embeddings/chunk.png)
+![RAG question](../02-concepts/embeddings/rag_question.png)
+![Chat with your PDF](../projects/chat-with-pdf/assets/chat_from_pdf.png)
 
 [← Back to main README](../README.md)
