@@ -123,13 +123,13 @@ Pick from [readings/day2.md](readings/day2.md): the LangChain chains items befor
 
 **Try also:** instead of dropping old messages, keep the first message plus the last 4. Compare the answers.
 
-### A3. Fix the tiny agent's memory
+### A3. Fix the shop assistant's memory
 
 - [ ] Done
 
 **Concept:** Gradio hands `history` to `chat(message, history)`, but `agent(message)` ignores it.
 
-**Task:** in a copy of `projects/tiny-chat-agent`, change `agent()` to accept the earlier turns and put them in the `messages` list before the new question. Gradio's `history` format depends on the version; print it once to see the shape before converting it.
+**Task:** in a copy of `projects/smart-shop-assistant`, change `agent()` to accept the earlier turns and put them in the `messages` list before the new question. Gradio's `history` format depends on the version; print it once to see the shape before converting it.
 
 **Done when:** "My name is Sumit", then "What did I tell you my name was?" is answered correctly, and "How much are the shoes?" still calls the tool.
 
@@ -153,7 +153,7 @@ Covers only Day 3 work: `create_agent` with tools and embeddings with cosine sim
 
 ### Readings (about 15 minutes in total)
 
-Pick from [readings/day3.md](readings/day3.md): sections 1 and 2 before A1 and A2, section 3 before A3 and A4.
+Pick from [readings/day3.md](readings/day3.md): section 3 (agents) before A1 and A2, sections 1 and 2 (embeddings) before A3 and A4.
 
 ### A1. Real tools instead of stubs
 

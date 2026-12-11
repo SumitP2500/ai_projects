@@ -1,4 +1,4 @@
-# Tiny Chat Agent (Day 2)
+# Smart Shop Assistant (Day 2)
 
 A first **agent**: an LLM, one tool and a loop. The model decides on its own when to look up a shop price, and a Gradio chat window sits on top.
 
@@ -44,14 +44,14 @@ pip install openai gradio python-dotenv
 From this folder (`app.py` imports `agent`):
 
 ```
-cd projects/tiny-chat-agent
+cd projects/smart-shop-assistant
 py agent.py     # two test questions in the terminal
 py app.py       # chat UI; open the local link it prints (http://127.0.0.1:7860)
 ```
 
 ## Output
 
-![Smart Shop Assistant](assets/tiny_agent.png)
+![Smart Shop Assistant](assets/smart_shop_assistant.png)
 
 - "What is the price of Shoes?" → the tool is called and the answer is **₹799**.
 - "What is the price of earphone?" → not in the dict, so the tool returns `₹unknown` and the model repeats it.

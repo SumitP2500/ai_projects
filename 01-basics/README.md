@@ -100,7 +100,7 @@ After "my name is sumit" the bot still knows the name four turns later. Asked fo
 - "What's weather of Tokyo, and what is 12 times 12?" chains **two** tool calls in one turn.
 - "who wrote the play Romeo and Juliet?" calls **no** tool and is answered from the model's own knowledge.
 
-**Compare with the raw version.** [projects/tiny-chat-agent/agent.py](../projects/tiny-chat-agent/agent.py) writes the same loop by hand with the `openai` SDK (JSON schema for the tool, run it, send a `tool` message back). `create_agent` hides all of that.
+**Compare with the raw version.** [projects/smart-shop-assistant/agent.py](../projects/smart-shop-assistant/agent.py) writes the same loop by hand with the `openai` SDK (JSON schema for the tool, run it, send a `tool` message back). `create_agent` hides all of that.
 
 **Run:** `py 01-basics\langchain_agent_single_tool.py` or `py 01-basics\langchain_agent_multi_tool.py`.
 

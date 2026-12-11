@@ -70,9 +70,9 @@ Next: wrapping this in an app with a real PDF is [projects/chat-with-pdf](../../
 
 ```
 pip install -r requirements.txt
-py 02-concepts\embeddings\embeddings.py
-py 02-concepts\embeddings\chunk.py
-cd 02-concepts\embeddings
+py 02-concepts\rag-basics\embeddings.py
+py 02-concepts\rag-basics\chunk.py
+cd 02-concepts\rag-basics
 py index.py      # creates ./chroma_db here
 py rag.py        # must run from the same folder
 ```

@@ -1,6 +1,6 @@
 # Chat with your PDF (Day 4)
 
-Upload a PDF in a Gradio page and ask questions about it. Answers come only from the document and end with the page numbers used. This is the Day 4 RAG scripts in [02-concepts/embeddings](../../02-concepts/embeddings/README.md) turned into a small app.
+Upload a PDF in a Gradio page and ask questions about it. Answers come only from the document and end with the page numbers used. This is the Day 4 RAG scripts in [02-concepts/rag-basics](../../02-concepts/rag-basics/README.md) turned into a small app.
 
 ## Idea
 
@@ -74,11 +74,11 @@ Open the local link it prints (http://127.0.0.1:7860), upload a PDF and wait for
 
 ## Known limits / next steps
 
-- **No chat memory**: `chat()` ignores `history`, so a follow-up like "and the else part?" has no context. Same gap as the [tiny chat agent](../tiny-chat-agent/README.md).
+- **No chat memory**: `chat()` ignores `history`, so a follow-up like "and the else part?" has no context. Same gap as the [Smart Shop Assistant](../smart-shop-assistant/README.md).
 - **Scanned PDFs**: `PyPDFLoader` reads text only; an image-only PDF gives no chunks.
 - **Re-indexing** happens on every upload and nothing is saved to disk. Worth checking that a second upload does not mix in chunks from the first.
 - **Retrieval is plain similarity**: no reranking, no keyword match, no score threshold, so an off-topic question still returns 4 chunks.
 - `langchain-community` prints a deprecation warning (visible in the terminal screenshot); a standalone `langchain-pypdf`-style loader package is the migration path.
-- `share=False`; change to `share=True` for a public link (Day 3 did this for the tiny agent).
+- `share=False`; change to `share=True` for a public link (Day 3 did this for the Smart Shop Assistant).
 
 [← Back to main README](../../README.md)

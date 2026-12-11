@@ -24,7 +24,7 @@ Getting started with LLM APIs through Groq and Gemini using the OpenAI-compatibl
 
 Libraries used: `openai`, `python-dotenv`, `gradio`, `requests`, `beautifulsoup4`.
 
-Readings: [readings/day1.md](readings/day1.md) has a short free reading list (about 35 minutes) for Day 1.
+Readings: [readings/day1.md](readings/day1.md) has a short free reading list (about 55 minutes) for Day 1.
 
 Practice: [assignments.md](assignments.md#day-1) has five follow-up assignments for Day 1, each with a short reading.
 
@@ -35,16 +35,16 @@ Practice: [assignments.md](assignments.md#day-1) has five follow-up assignments 
 
 ## Day 2
 
-Moving from raw SDK calls to **LangChain**, then to a first **agent**. Scripts: a reusable chain (prompt | model | parser), a demo that an LLM has no memory of its own and "remembers" only because we re-send the conversation history, a chat loop where that history builds itself, and a tiny agent with a price-lookup tool wrapped in a Gradio chat UI.
+Moving from raw SDK calls to **LangChain**, then to a first **agent**. Scripts: a reusable chain (prompt | model | parser), a demo that an LLM has no memory of its own and "remembers" only because we re-send the conversation history, a chat loop where that history builds itself, and the Smart Shop Assistant, an agent with a price-lookup tool wrapped in a Gradio chat UI.
 
 | # | Project | Type | What it does | Details |
 |---|---|---|---|---|
 | 1 | Website summarizer (LangChain) | Script | Same idea as the Day 1 summarizer, rebuilt as a LangChain chain: `prompt \| model \| parser` | [01-basics](../01-basics/README.md#langchain_summarizerpy-day-2) |
 | 2 | Memory demo | Script | Passes earlier turns into the prompt via `MessagesPlaceholder` so the model can answer "What's my name?" | [01-basics](../01-basics/README.md#memory_demopy-day-2) |
 | 3 | Memory chat | Script | Interactive chat loop: after every turn the question and answer are appended to `history`, so memory builds itself | [01-basics](../01-basics/README.md#memory_chatpy-day-2) |
-| 4 | Tiny chat agent | Gradio app | An LLM + one tool (`get_price`) + a hand-written loop: the model decides when to look up a shop price; served through `gr.ChatInterface` | [projects/tiny-chat-agent](../projects/tiny-chat-agent/README.md) |
+| 4 | Smart Shop Assistant | Gradio app | An LLM + one tool (`get_price`) + a hand-written loop: the model decides when to look up a shop price; served through `gr.ChatInterface` | [projects/smart-shop-assistant](../projects/smart-shop-assistant/README.md) |
 
-Libraries used: `langchain-openai`, `langchain-core`, `python-dotenv` (plus `requests` and `beautifulsoup4` through the shared scraper), and `openai` + `gradio` for the tiny agent.
+Libraries used: `langchain-openai`, `langchain-core`, `python-dotenv` (plus `requests` and `beautifulsoup4` through the shared scraper), and `openai` + `gradio` for the Smart Shop Assistant.
 
 Key ideas learned:
 
@@ -54,16 +54,16 @@ Key ideas learned:
 - **Memory is only what you send**: the bot recalled "Sumit" but said "I don't have any information" about a wife it was never told about.
 - **An agent is an LLM + tools + a loop**: a tool is a plain Python function described to the model with a JSON schema. The model asks for it (`tool_calls`), our code runs it, and the result goes back as a `tool` role message so the model can answer.
 - **Tools ground the answer in data**: prices come from our own dict, not from the model's guess. An unknown item (earphone) returned `₹unknown`, because the tool has no better fallback.
-- **A chat UI is not memory**: Gradio passes `history` to the chat function, but `agent(message)` ignores it, so the tiny agent forgets each turn. Passing `history` into the agent is the next step.
+- **A chat UI is not memory**: Gradio passes `history` to the chat function, but `agent(message)` ignores it, so the shop assistant forgets each turn. Passing `history` into the agent is the next step.
 
-Readings: [readings/day2.md](readings/day2.md) has a short free reading list (about 35 minutes) for Day 2.
+Readings: [readings/day2.md](readings/day2.md) has a short free reading list (about 50 minutes) for Day 2.
 
 Practice: [assignments.md](assignments.md#day-2) has four follow-up assignments for Day 2.
 
 ![LangChain website summarizer](../01-basics/assets/langchain_summarizer.png)
 ![Memory demo](../01-basics/assets/memory_demo.png)
 ![Memory chat](../01-basics/assets/memory_chat.png)
-![Tiny chat agent](../projects/tiny-chat-agent/assets/tiny_agent.png)
+![Smart Shop Assistant](../projects/smart-shop-assistant/assets/smart_shop_assistant.png)
 
 ---
 
@@ -75,13 +75,13 @@ Two threads. First, **agents without writing the tool loop**: LangChain's `creat
 |---|---|---|---|---|
 | 1 | LangChain agent, one tool | Script | `create_agent` with `get_weather`; the model calls the tool for weather and skips it for small talk | [01-basics](../01-basics/README.md#langchain_agent_single_toolpy-day-3) |
 | 2 | LangChain agent, four tools | Script | Weather, add, multiply and population tools; handles multi-tool and out-of-scope questions | [01-basics](../01-basics/README.md#langchain_agent_multi_toolpy-day-3) |
-| 3 | Embeddings and cosine similarity | Concept script | Encodes two sentences with `all-MiniLM-L6-v2` (384 numbers each) and compares them | [02-concepts/embeddings](../02-concepts/embeddings/README.md) |
+| 3 | Embeddings and cosine similarity | Concept script | Encodes two sentences with `all-MiniLM-L6-v2` (384 numbers each) and compares them | [02-concepts/rag-basics](../02-concepts/rag-basics/README.md) |
 
 Libraries used: `langchain`, `langchain-groq` (agents), `sentence-transformers` and `numpy` (embeddings).
 
 Key ideas learned:
 
-- **A framework hides the loop**: `create_agent` does what the hand-written loop in [tiny-chat-agent/agent.py](../projects/tiny-chat-agent/agent.py) does, from a list of functions and their docstrings. The docstring is the tool description the model reads.
+- **A framework hides the loop**: `create_agent` does what the hand-written loop in [smart-shop-assistant/agent.py](../projects/smart-shop-assistant/agent.py) does, from a list of functions and their docstrings. The docstring is the tool description the model reads.
 - **The model decides when to use tools, with no explicit rules**: "How are you today?" and "who wrote Romeo and Juliet?" got no tool call, while "weather of Tokyo and 12 times 12" got two calls in one turn.
 - **Tool output is only as good as the tool**: `get_weather` is a stub that ignores the city, and a typo in the population dict ("landon") would have made London return "no data".
 - **Embeddings capture meaning, not spelling**: "A cat is sleeping on the couch" and "A kitten is napping on the sofa" share almost no words but score 0.76 cosine similarity.
@@ -89,13 +89,13 @@ Key ideas learned:
 
 Next: store embeddings for several documents, retrieve the closest to a question, and pass them to the model (RAG). That became [Day 4](#day-4).
 
-Readings: [readings/day3.md](readings/day3.md) has a short free reading list (about 40 minutes) for Day 3.
+Readings: [readings/day3.md](readings/day3.md) has a short free reading list (about 55 minutes) for Day 3.
 
 Practice: [assignments.md](assignments.md#day-3) has four follow-up assignments for Day 3.
 
 ![LangChain single-tool agent](../01-basics/assets/langchain_agent_single_tool.png)
 ![LangChain multi-tool agent](../01-basics/assets/langchain_agent_multi_tool.png)
-![Embeddings](../02-concepts/embeddings/embeddings.png)
+![Embeddings](../02-concepts/rag-basics/embeddings.png)
 
 ---
 
@@ -105,8 +105,8 @@ Practice: [assignments.md](assignments.md#day-3) has four follow-up assignments 
 
 | # | Project | Type | What it does | Details |
 |---|---|---|---|---|
-| 1 | Chunking | Concept script | Recursive (size-based) and HTML-header (structure-based) splitting; a 3-line text became 11 tiny chunks | [02-concepts/embeddings](../02-concepts/embeddings/README.md#chunkpy-day-4) |
-| 2 | Index and RAG question | Concept scripts | `index.py` embeds 4 policy sentences into Chroma; `rag.py` retrieves the top 3 and answers "30 days" from them | [02-concepts/embeddings](../02-concepts/embeddings/README.md#indexpy-and-ragpy-day-4) |
+| 1 | Chunking | Concept script | Recursive (size-based) and HTML-header (structure-based) splitting; a 3-line text became 11 tiny chunks | [02-concepts/rag-basics](../02-concepts/rag-basics/README.md#chunkpy-day-4) |
+| 2 | Index and RAG question | Concept scripts | `index.py` embeds 4 policy sentences into Chroma; `rag.py` retrieves the top 3 and answers "30 days" from them | [02-concepts/rag-basics](../02-concepts/rag-basics/README.md#indexpy-and-ragpy-day-4) |
 | 3 | Chat with your PDF | Gradio app | Upload a PDF (4 pages, 22 chunks), ask questions, get answers that cite `Sources: page X` | [projects/chat-with-pdf](../projects/chat-with-pdf/README.md) |
 
 Libraries used: `langchain-text-splitters`, `langchain-huggingface`, `langchain-chroma`, `langchain-community` + `pypdf` (PDF loading), `langchain-openai` (Groq chat model), `gradio`.
@@ -120,18 +120,18 @@ Key ideas learned:
 - **The prompt makes it grounded**: "use ONLY the context, otherwise say you don't know" plus `temperature=0` keeps the model from guessing.
 - **Metadata gives citations**: each page keeps its page number, so the context is labelled `[page 3]` and the answer can list its sources.
 - **A refusal can mean two things**: "I couldn't find that in the document" for "how elseif block works" is the prompt doing its job, but it may be a retrieval miss rather than missing content. Check the retrieved chunks.
-- **Same gaps as before**: the PDF chat ignores Gradio's `history`, so it has no memory of earlier questions (as with the Day 2 tiny agent).
+- **Same gaps as before**: the PDF chat ignores Gradio's `history`, so it has no memory of earlier questions (as with the Day 2 Smart Shop Assistant).
 
 Next: pass `history` into the PDF chat, show retrieved chunks, add a similarity threshold, and persist the index.
 
-Readings: [readings/day4.md](readings/day4.md) has a short free reading list (about 45 minutes) for Day 4.
+Readings: [readings/day4.md](readings/day4.md) has a short free reading list (about 70 minutes) for Day 4.
 
 Practice: [assignments.md](assignments.md#day-4) has four follow-up assignments for Day 4.
 
 Personal class notes: [private notes repo](https://github.com/SumitP2500/notes/tree/main/ai_projects) (private, owner access only).
 
-![Chunking](../02-concepts/embeddings/chunk.png)
-![RAG question](../02-concepts/embeddings/rag_question.png)
+![Chunking](../02-concepts/rag-basics/chunk.png)
+![RAG question](../02-concepts/rag-basics/rag_question.png)
 ![Chat with your PDF](../projects/chat-with-pdf/assets/chat_from_pdf.png)
 
 [← Back to main README](../README.md)
