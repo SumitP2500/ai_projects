@@ -253,11 +253,11 @@ Pick from [readings/day4.md](readings/day4.md): section 2 before A1, section 3 b
 
 ## Day 5
 
-Covers Day 5 work: [QuickBite ETA](../02-concepts/docker-quickbite-eta/README.md) (one container) and [RAG ChatGPT](../projects/rag-chatgpt/README.md) (two containers with Compose). Work on a copy or a branch so the working projects stay intact.
+Covers Day 5 work: [Delivery ETA API](../projects/delivery-eta-api/README.md) (one container), [Chat with Notes](../projects/chat-with-notes/README.md) (two containers with Compose) and [Tool Agent with Memory](../projects/tool-agent-with-memory/README.md) (three containers). Work on a copy or a branch so the working projects stay intact.
 
-### Readings (about 20 minutes in total)
+### Readings (about 30 minutes in total)
 
-Pick from [readings/day5.md](readings/day5.md): section 3 before A1, section 2 before A2, and sections 4 and 6 before A3 and A4.
+Pick from [readings/day5.md](readings/day5.md): section 3 before A1, section 2 before A2, sections 4 and 6 before A3 and A4, and section 7 before A5.
 
 ### A1. Reject bad orders
 
@@ -298,3 +298,13 @@ Pick from [readings/day5.md](readings/day5.md): section 3 before A1, section 2 b
 **Task:** add a `healthcheck` to the `chroma` service and use `depends_on` with `condition: service_healthy` for `app`. Run `docker compose down` then `up -d` and read `docker compose logs app`.
 
 **Done when:** the app log shows a connection on the first try without "Waiting for chroma" lines, and you can explain in one sentence what the retry loop in `app.py` still protects against.
+
+### A5. Add a tool and read the memory
+
+- [ ] Done
+
+**Concept:** the tools live in their own service and the agent only knows a menu (`TOOL_DEFS`) and a URL; the memory is a plain Redis list you can read back.
+
+**Task:** in [tool-agent-with-memory](../projects/tool-agent-with-memory/README.md), add `POST /days_between` to `tools/app.py` (two ISO dates in, number of days out), describe it in `TOOL_DEFS` and route it in `call_tool()`. Add `GET /history/{session_id}` to the agent that returns the stored messages. Rebuild with `docker compose up -d --build` and ask "How many days from 2026-12-12 to 2027-01-26, and what is that times 24?".
+
+**Done when:** `/history/<session_id>` shows the user message, the tool requests, the `role: "tool"` results for both `days_between` and `calculator`, and the final answer, and you can say whether the two tools were called in the same round or in two rounds and why. Note from `docker images` which images were rebuilt.

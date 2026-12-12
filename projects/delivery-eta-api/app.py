@@ -1,5 +1,5 @@
 """
-QuickBite ETA - FastAPI Serving
+Delivery ETA API - FastAPI serving
 POST /predict with order details -> returns ETA in minutes
 """
 from fastapi import FastAPI
@@ -7,7 +7,7 @@ from pydantic import BaseModel
 import joblib
 import pandas as pd
 
-app = FastAPI(title="QuickBite ETA")
+app = FastAPI(title="Delivery ETA API")
 model = joblib.load("eta_model.pkl")
 
 
@@ -20,7 +20,7 @@ class Order(BaseModel):
 
 @app.get("/")
 def health():
-    return {"status": "QuickBite ETA is live 🛵"}
+    return {"status": "Delivery ETA API is live 🛵"}
 
 
 @app.post("/predict")

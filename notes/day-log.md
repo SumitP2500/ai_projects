@@ -8,7 +8,7 @@ A day-wise log of what I build while learning AI. Each day has a short summary h
 | [Day 2](#day-2) | LangChain basics (LCEL chains), conversation memory by passing history, and a first tool-calling agent with a chat UI |
 | [Day 3](#day-3) | Agents with LangChain (`create_agent`, one tool then four), and embeddings with cosine similarity as the first step towards RAG |
 | [Day 4](#day-4) | RAG end to end: chunking, a Chroma vector store, retrieve-then-answer, and a Chat with your PDF app that cites page numbers |
-| [Day 5](#day-5) | Docker: an ML model served from one container (QuickBite ETA), and a RAG chatbot as two containers with Compose, a volume and a `.env` secret |
+| [Day 5](#day-5) | Docker: an ML model in one container, a RAG chatbot as two containers with Compose and a volume, and a tool-calling agent as three containers with Redis memory |
 
 ---
 
@@ -139,14 +139,15 @@ Personal class notes: [private notes repo](https://github.com/SumitP2500/notes/t
 
 ## Day 5
 
-**Docker**: packaging a service so it runs the same anywhere. First one container for a small ML model, then two containers (app plus vector database) for the RAG idea from Day 4, started together with Docker Compose.
+**Docker**: packaging a service so it runs the same anywhere, built up in three steps. One container for a small ML model, two containers (app plus vector database) for the RAG idea from Day 4, and three containers for an agent with tools and memory (the Day 2 agent loop, split into services).
 
 | # | Project | Type | What it does | Details |
 |---|---|---|---|---|
-| 1 | QuickBite ETA | Concept project, 1 container | Trains a RandomForest on synthetic delivery data during `docker build` and serves `POST /predict` with FastAPI | [02-concepts/docker-quickbite-eta](../02-concepts/docker-quickbite-eta/README.md) |
-| 2 | RAG ChatGPT | Project, 2 containers | FastAPI app plus Chroma server; `ingest.py` loads `docs/` (15 chunks), `/ask` retrieves 3 and answers with `gpt-4o-mini` | [projects/rag-chatgpt](../projects/rag-chatgpt/README.md) |
+| 1 | Delivery ETA API | Project, 1 container | Trains a RandomForest on synthetic delivery data during `docker build` and serves `POST /predict` with FastAPI | [projects/delivery-eta-api](../projects/delivery-eta-api/README.md) |
+| 2 | Chat with Notes | Project, 2 containers | FastAPI app plus Chroma server; `ingest.py` loads `docs/` (15 chunks), `/ask` retrieves 3 and answers with `gpt-4o-mini` | [projects/chat-with-notes](../projects/chat-with-notes/README.md) |
+| 3 | Tool Agent with Memory | Project, 3 containers | Agent (FastAPI + `gpt-4o-mini` tool calling) calls a private tools service (calculator, clock) and keeps per-session history in Redis | [projects/tool-agent-with-memory](../projects/tool-agent-with-memory/README.md) |
 
-Libraries and tools used: Docker and Docker Compose, `fastapi`, `uvicorn`, `scikit-learn`, `pandas`, `joblib` (project 1), `openai` and `chromadb-client` (project 2).
+Libraries and tools used: Docker and Docker Compose, `fastapi`, `uvicorn`, `scikit-learn`, `pandas`, `joblib` (project 1), `openai` and `chromadb-client` (project 2), `openai`, `httpx`, `redis` and the `redis:7-alpine` image (project 3).
 
 Key ideas learned:
 
@@ -154,22 +155,27 @@ Key ideas learned:
 - **Layer caching**: copy and install `requirements.txt` before `COPY . .`, so a code edit does not reinstall the dependencies.
 - **Bake the model in**: training inside `docker build` makes the container self-contained, at the cost of retraining on every build.
 - **`--host 0.0.0.0` and `-p host:container`**: the server must listen on all interfaces, and the port must be published to be reached from outside.
-- **Compose and service names**: containers talk by service name (`chroma:8000`), never by IP.
+- **Compose and service names**: containers talk by service name (`chroma:8000`, `tools:7000`, `redis`), never by IP.
 - **Published vs internal port**: `8001:8000` is for me on the host; the app, already inside the network, uses 8000.
-- **Volumes separate state from compute**: `docker compose down` keeps the vectors in `chroma_data`; `down -v` deletes them.
-- **`depends_on` waits for start, not ready**: the app retries its Chroma connection for up to 60 seconds.
+- **No published port means private**: `tools` has no `ports:` entry, so `localhost:7000` is refused from the host while the agent reaches `tools:7000` fine.
+- **Volumes separate state from compute**: `docker compose down` keeps the vectors in `chroma_data` and the chat history in `agent_memory`; `down -v` deletes them.
+- **`depends_on` waits for start, not ready**: the RAG app retries its Chroma connection for up to 60 seconds. The agent needs no retry for Redis because `redis-py` connects lazily, on the first command.
 - **Secrets stay out of the image**: the OpenAI key arrives from `.env` at start-up; `.dockerignore` and `.gitignore` both exclude it.
 - **Grounding still works in a container**: "capital of France" should get "I don't know" because the prompt allows only the retrieved notes.
-- **Same behaviour as Day 4 RAG**: each question is answered alone and `/ask` always retrieves 3 chunks, even for an off-topic question.
+- **The agent loop, as services**: the model sees a tool menu, asks for `calculator` and `get_datetime` in one round, the agent calls the tools service over HTTP and feeds the results back as `role: "tool"` messages, up to 5 rounds.
+- **Memory is stored history**: the whole conversation, tool calls included, is saved in Redis under `history:<session_id>`, so "Now double that" gave 2162 in the same session and meant nothing in a new one. This is the Day 2 "re-send the history" trick with a database behind it.
+- **A container's clock is UTC**: the clock tool answered 09:15, the UTC time inside the container.
 
+Readings: [readings/day5.md](readings/day5.md) has a short free reading list (about 80 minutes) for Day 5.
 
-Readings: [readings/day5.md](readings/day5.md) has a short free reading list (about 65 minutes) for Day 5.
+Practice: [assignments.md](assignments.md#day-5) has five follow-up assignments for Day 5.
 
-Practice: [assignments.md](assignments.md#day-5) has four follow-up assignments for Day 5.
-
-![QuickBite ETA container](../02-concepts/docker-quickbite-eta/assets/quickbite-eta-docker.png)
-![QuickBite ETA prediction](../02-concepts/docker-quickbite-eta/assets/quickbite-eta-post.png)
-![RAG ChatGPT containers](../projects/rag-chatgpt/assets/rag_chatGpt_docker.png)
-![RAG ChatGPT answer](../projects/rag-chatgpt/assets/rag_chatGpt_question.png)
+![Delivery ETA API container](../projects/delivery-eta-api/assets/delivery_eta_api_docker.png)
+![Delivery ETA API prediction](../projects/delivery-eta-api/assets/delivery_eta_api_post.png)
+![Chat with Notes containers](../projects/chat-with-notes/assets/chat_with_notes_docker.png)
+![Chat with Notes answer](../projects/chat-with-notes/assets/chat_with_notes_question.png)
+![Tool Agent with Memory containers](../projects/tool-agent-with-memory/assets/tool_agent_docker.png)
+![Tool Agent two tool calls](../projects/tool-agent-with-memory/assets/tool_agent_tool_call.png)
+![Tool Agent memory follow-up](../projects/tool-agent-with-memory/assets/tool_agent_memory_followup.png)
 
 [← Back to main README](../README.md)

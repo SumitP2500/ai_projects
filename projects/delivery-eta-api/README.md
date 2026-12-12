@@ -1,4 +1,4 @@
-# QuickBite ETA with Docker
+# Delivery ETA API
 
 A small ML model that predicts how many minutes a food order will take to arrive, served as a FastAPI endpoint and packaged into a Docker image. It is a single container with no secrets and no database.
 
@@ -10,7 +10,7 @@ The model is simple on purpose. The point is the packaging: anyone with Docker c
 2. `app.py` loads that file once at startup and exposes `GET /` (health) and `POST /predict`.
 3. The `Dockerfile` installs the dependencies, copies the code, **runs `train.py` during the build**, and starts `uvicorn`.
 
-What is new compared with the earlier days:
+What is new compared with the earlier projects:
 
 - The code now runs inside a container instead of on my machine, so the Python environment ships with the app.
 - **Build-time training:** the model is created while the image is built, so the container needs no extra files or downloads at runtime. Rebuild the image and you get a freshly trained model.
@@ -78,11 +78,11 @@ docker --version
 
 ## How to run
 
-Run from this folder (`02-concepts/docker-quickbite-eta`).
+Run from this folder (`projects/delivery-eta-api`).
 
 ```
-docker build -t quickbite-eta:v1 .
-docker run -d -p 8000:8000 --name eta-service quickbite-eta:v1
+docker build -t delivery-eta-api:v1 .
+docker run -d -p 8000:8000 --name delivery-eta-api delivery-eta-api:v1
 ```
 
 - `-d` runs it in the background.
@@ -102,31 +102,31 @@ Useful commands while it runs:
 
 ```
 docker ps                           # is it running
-docker logs -f eta-service          # live logs
-docker exec -it eta-service bash    # look inside: ls shows app.py and eta_model.pkl
+docker logs -f delivery-eta-api          # live logs
+docker exec -it delivery-eta-api bash    # look inside: ls shows app.py and eta_model.pkl
 ```
 
 Stop and clean up:
 
 ```
-docker stop eta-service
-docker rm eta-service
-docker rmi quickbite-eta:v1
+docker stop delivery-eta-api
+docker rm delivery-eta-api
+docker rmi delivery-eta-api:v1
 ```
 
 To run without Docker (for comparison): `pip install -r requirements.txt`, `python train.py`, `uvicorn app:app --reload`.
 
 ## Output
 
-![Container running in Docker Desktop](assets/quickbite-eta-docker.png)
+![Container running in Docker Desktop](assets/delivery_eta_api_docker.png)
 
-`eta-service` running from image `quickbite-eta:v1`, port 8000 published.
+The container running with port 8000 published. The screenshots were taken before the project was renamed, so they show the old names (`eta-service`, `quickbite-eta:v1`, "QuickBite ETA is live"); after a rebuild the container is `delivery-eta-api`.
 
-![GET health check](assets/quickbite-eta-get.png)
+![GET health check](assets/delivery_eta_api_get.png)
 
-`GET /` returns `{"status": "QuickBite ETA is live"}`.
+`GET /` returns the health status.
 
-![POST prediction](assets/quickbite-eta-post.png)
+![POST prediction](assets/delivery_eta_api_post.png)
 
 `POST /predict` with 4.5 km, 15 min prep, rider available and raining returns `eta_minutes: 40.5` in about 33 ms.
 
@@ -136,8 +136,8 @@ To run without Docker (for comparison): `pip install -r requirements.txt`, `pyth
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop is not running. Start it and wait until it is ready. |
 | `port is already allocated` | Something else uses 8000. Use another host port, for example `-p 8080:8000`, then call `localhost:8080`. |
-| `container name "/eta-service" is already in use` | `docker rm -f eta-service` |
-| Code change has no effect | The image is a snapshot. Rebuild (`docker build -t quickbite-eta:v1 .`), remove the old container and run again. |
+| `container name "/delivery-eta-api" is already in use` | `docker rm -f delivery-eta-api` |
+| Code change has no effect | The image is a snapshot. Rebuild (`docker build -t delivery-eta-api:v1 .`), remove the old container and run again. |
 | Can reach the app inside the container but not from outside | The server must listen on `0.0.0.0`, as in the `CMD`. |
 
 [← Back to main README](../../README.md)

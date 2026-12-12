@@ -1,5 +1,5 @@
 """
-DeskBuddy Tools - a tiny microservice exposing two tools:
+Tool Agent tools - a tiny microservice exposing two tools:
   POST /calculator  -> evaluates a math expression
   GET  /datetime    -> returns the current date & time
 
@@ -11,7 +11,7 @@ import datetime
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-app = FastAPI(title="DeskBuddy Tools")
+app = FastAPI(title="Tool Agent Tools")
 
 
 class Calc(BaseModel):
@@ -20,7 +20,7 @@ class Calc(BaseModel):
 
 @app.get("/")
 def health():
-    return {"status": "DeskBuddy Tools is live 🧰"}
+    return {"status": "Tool Agent Tools is live 🧰"}
 
 
 @app.post("/calculator")

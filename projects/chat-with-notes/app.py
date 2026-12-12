@@ -1,5 +1,5 @@
 """
-RagChatGPT - A RAG chatbot over your own notes.
+Chat with Notes - a RAG chatbot over your own notes.
 
 Architecture:
   [ you ] --> app (FastAPI, this file) --> chroma (vector DB, separate container)
@@ -16,13 +16,13 @@ from fastapi import FastAPI, HTTPException
 from openai import OpenAI
 from pydantic import BaseModel
 
-app = FastAPI(title="RagChatGPT", description="RAG over your course notes")
+app = FastAPI(title="Chat with Notes", description="RAG over your course notes")
 
 # --- Fail loudly and clearly if the API key is missing ---------------------
 API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 if not API_KEY or API_KEY.startswith("sk-paste"):
     sys.exit(
-        "\n[RagChatGPT] OPENAI_API_KEY is missing.\n"
+        "\n[chat-with-notes] OPENAI_API_KEY is missing.\n"
         "  Fix: cp .env.example .env, put your real key in it, then\n"
         "       docker compose up -d --force-recreate\n"
     )
@@ -48,16 +48,16 @@ def connect_to_chroma(retries: int = 30, delay: int = 2):
         try:
             client = chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)
             client.heartbeat()
-            print(f"[RagChatGPT] Connected to chroma at {CHROMA_HOST}:{CHROMA_PORT}")
+            print(f"[chat-with-notes] Connected to chroma at {CHROMA_HOST}:{CHROMA_PORT}")
             return client
         except Exception as e:
             print(
-                f"[RagChatGPT] Waiting for chroma "
+                f"[chat-with-notes] Waiting for chroma "
                 f"({attempt}/{retries}): {type(e).__name__}",
                 flush=True,
             )
             time.sleep(delay)
-    sys.exit(f"\n[RagChatGPT] Could not reach chroma at {CHROMA_HOST}:{CHROMA_PORT}\n")
+    sys.exit(f"\n[chat-with-notes] Could not reach chroma at {CHROMA_HOST}:{CHROMA_PORT}\n")
 
 
 chroma = connect_to_chroma()
@@ -71,7 +71,7 @@ class Question(BaseModel):
 @app.get("/")
 def health():
     return {
-        "status": "RagChatGPT is live 📚",
+        "status": "Chat with Notes is live 📚",
         "docs_indexed": collection.count(),
         "chroma_host": CHROMA_HOST,
         "chroma_port": CHROMA_PORT,
@@ -93,7 +93,7 @@ def ask(q: Question):
 
     # 2. AUGMENT - stuff that context into the prompt
     system_prompt = (
-        "You are RagChatGPT, a helpful teaching assistant. "
+        "You are Chat with Notes, a helpful teaching assistant. "
         "Answer the user's question using ONLY the context below. "
         "If the context does not contain the answer, say you don't know.\n\n"
         f"CONTEXT:\n{context}"

@@ -1,5 +1,5 @@
 """
-DeskBuddy Agent - an LLM with hands.
+Tool Agent - an LLM with hands.
 
 The agent loop:
   1. Show the LLM the conversation + a menu of available tools
@@ -23,13 +23,13 @@ from fastapi import FastAPI
 from openai import OpenAI
 from pydantic import BaseModel
 
-app = FastAPI(title="DeskBuddy Agent")
+app = FastAPI(title="Tool Agent")
 
 # --- Fail loudly and clearly if the key is missing --------------------------
 API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 if not API_KEY or API_KEY.startswith("sk-paste"):
     sys.exit(
-        "\n[DeskBuddy] OPENAI_API_KEY is missing.\n"
+        "\n[tool-agent] OPENAI_API_KEY is missing.\n"
         "  Fix: cp .env.example .env, put your real key in it, then\n"
         "       docker compose up -d --force-recreate\n"
     )
@@ -93,7 +93,7 @@ class Chat(BaseModel):
 @app.get("/")
 def health():
     return {
-        "status": "DeskBuddy Agent is live 🤖",
+        "status": "Tool Agent is live 🤖",
         "tools_url": TOOLS_URL,
         "redis_host": os.getenv("REDIS_HOST", "redis"),
     }

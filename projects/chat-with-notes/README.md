@@ -1,4 +1,4 @@
-# RAG ChatGPT with Docker
+# Chat with Notes
 
 A RAG chatbot over my own notes, running as two Docker containers: a FastAPI app and a Chroma vector database. Drop `.md` or `.txt` notes into `docs/`, ingest them, then ask questions; the answer comes only from the notes. It uses the same RAG idea as [chat-with-pdf](../chat-with-pdf/README.md), run as a Dockerised service with OpenAI.
 
@@ -15,7 +15,7 @@ you --> app container (FastAPI, app.py) --> chroma container (vector DB, volume 
                      +--> OpenAI API (embeddings + chat)
 ```
 
-What is new compared with the QuickBite ETA project and the chat-with-pdf project:
+What is new compared with the [delivery-eta-api](../delivery-eta-api/README.md) and [chat-with-pdf](../chat-with-pdf/README.md) projects:
 
 - **Two containers started together with Docker Compose** instead of one `docker run`.
 - **Service-name networking:** the app reaches the database at `chroma:8000`, not an IP address.
@@ -98,7 +98,7 @@ Then edit `.env` to `OPENAI_API_KEY=your_key_here` (no quotes, no spaces around 
 
 ## How to run
 
-Run from this folder (`projects/rag-chatgpt`).
+Run from this folder (`projects/chat-with-notes`).
 
 ```
 docker compose up -d --build
@@ -118,7 +118,7 @@ curl http://localhost:8000/
 - Ingest prints `Ingested 15 chunks from 3 file(s)` and `Collection now holds 15 chunks total.`
 - The second `GET /` shows `docs_indexed: 15`.
 
-Ask a question (Command Prompt form; in Windows PowerShell use `Invoke-RestMethod` as in the QuickBite ETA README, because `curl` there is an alias), or use <http://localhost:8000/docs> and `POST /ask`:
+Ask a question (Command Prompt form; in Windows PowerShell use `Invoke-RestMethod` as in the [delivery-eta-api README](../delivery-eta-api/README.md#how-to-run), because `curl` there is an alias), or use <http://localhost:8000/docs> and `POST /ask`:
 
 ```
 curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d "{\"query\": \"Why should I copy requirements.txt before the rest of my code?\"}"
@@ -143,11 +143,11 @@ docker compose down -v            # stop and delete the vector data
 
 ## Output
 
-![Both containers running in Docker Desktop](assets/rag_chatGpt_docker.png)
+![Both containers running in Docker Desktop](assets/chat_with_notes_docker.png)
 
-The `rag-chatgpt` project with `scalergpt-chroma` (8001:8000) and `scalergpt-app` (8000:8000) both running.
+Both containers running: Chroma on 8001:8000 and the app on 8000:8000. The screenshot was taken before the project was renamed, so it shows the old names (`rag-chatgpt`, `scalergpt-chroma`, `scalergpt-app`); after `docker compose up -d --build` they are `chat-with-notes`, `chat-with-notes-chroma` and `chat-with-notes-app`.
 
-![POST /ask](assets/rag_chatGpt_question.png)
+![POST /ask](assets/chat_with_notes_question.png)
 
 "Why should I copy requirements.txt before the rest of my code?" returned `200 OK` in about 5 seconds with the answer from `docker-basics.md` (dependencies change rarely, code changes constantly, so Docker reuses cached layers) and `sources_used: 3`.
 

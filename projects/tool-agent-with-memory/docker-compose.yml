@@ -1,7 +1,7 @@
 services:
   agent:
     build: ./agent
-    container_name: deskbuddy-agent
+    container_name: tool-agent
     ports:
       - "9000:9000"                    # the ONLY public entrance
     env_file: .env                     # the API key, injected at runtime
@@ -15,14 +15,14 @@ services:
 
   tools:
     build: ./tools
-    container_name: deskbuddy-tools
+    container_name: tool-agent-tools
     restart: unless-stopped
     # NOTE: no ports! The outside world cannot reach this service at all.
     # Only the agent (inside the same private network) can call tools:7000.
 
   redis:
     image: redis:7-alpine
-    container_name: deskbuddy-redis
+    container_name: tool-agent-redis
     volumes:
       - agent_memory:/data             # conversation memory survives restarts
     restart: unless-stopped

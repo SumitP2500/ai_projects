@@ -1,5 +1,5 @@
 """
-QuickBite ETA - Model Training
+Delivery ETA API - model training
 Trains a RandomForest on synthetic food-delivery data
 and saves it as eta_model.pkl
 """

@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    container_name: scalergpt-app
+    container_name: chat-with-notes-app
     ports:
       - "8000:8000"          # your Mac's 8000 -> app's 8000
     env_file: .env           # secrets injected at RUNTIME, never baked into the image
@@ -14,7 +14,7 @@ services:
 
   chroma:
     image: chromadb/chroma:0.6.3
-    container_name: scalergpt-chroma
+    container_name: chat-with-notes-chroma
     ports:
       - "8001:8000"          # published only so YOU can poke it from the Mac
     volumes:
