@@ -118,7 +118,7 @@ curl http://localhost:8000/
 - Ingest prints `Ingested 15 chunks from 3 file(s)` and `Collection now holds 15 chunks total.`
 - The second `GET /` shows `docs_indexed: 15`.
 
-Ask a question (PowerShell/Command Prompt form), or use <http://localhost:8000/docs> and `POST /ask`:
+Ask a question (Command Prompt form; in Windows PowerShell use `Invoke-RestMethod` as in the QuickBite ETA README, because `curl` there is an alias), or use <http://localhost:8000/docs> and `POST /ask`:
 
 ```
 curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d "{\"query\": \"Why should I copy requirements.txt before the rest of my code?\"}"

@@ -89,7 +89,7 @@ docker run -d -p 8000:8000 --name eta-service quickbite-eta:v1
 - `-p 8000:8000` maps port 8000 on my machine to port 8000 in the container.
 - The build output ends the training step with `Model saved: eta_model.pkl`.
 
-Check the health endpoint, then predict. The `curl` line below is the PowerShell/Command Prompt form (single line); in Git Bash or macOS use single quotes around the JSON.
+Check the health endpoint, then predict. The `curl` line below is the Command Prompt form (single line); in Git Bash or macOS use single quotes around the JSON. In Windows PowerShell `curl` is an alias for `Invoke-WebRequest`, so use `Invoke-RestMethod -Method Post -Uri http://localhost:8000/predict -ContentType 'application/json' -Body '{"distance_km": 4.5, "prep_time_min": 15, "rider_available": 1, "is_raining": 1}'` instead.
 
 ```
 curl http://localhost:8000/
