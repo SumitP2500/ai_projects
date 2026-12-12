@@ -1,193 +1,143 @@
-# QuickBite ETA 🛵
+# QuickBite ETA with Docker
 
-A food-delivery **ETA predictor** built with scikit-learn + FastAPI, fully dockerized.
-Part of the *Dockerize Everything: ML → LLM → Agents* masterclass.
+A small ML model that predicts how many minutes a food order will take to arrive, served as a FastAPI endpoint and packaged into a Docker image. It is a single container with no secrets and no database.
 
-> **Predicts:** how many minutes until a food order arrives, based on distance,
-> restaurant prep time, rider availability, and whether it's raining.
+## Idea
 
----
+The model is simple on purpose. The point is the packaging: anyone with Docker can run the same service without installing Python, scikit-learn or the right versions.
 
-## 📁 What's in this folder
+1. `train.py` generates 5000 rows of **synthetic** delivery data and trains a `RandomForestRegressor`, saved as `eta_model.pkl`.
+2. `app.py` loads that file once at startup and exposes `GET /` (health) and `POST /predict`.
+3. The `Dockerfile` installs the dependencies, copies the code, **runs `train.py` during the build**, and starts `uvicorn`.
 
-| File | Purpose |
+What is new compared with the earlier days:
+
+- The code now runs inside a container instead of on my machine, so the Python environment ships with the app.
+- **Build-time training:** the model is created while the image is built, so the container needs no extra files or downloads at runtime. Rebuild the image and you get a freshly trained model.
+- **Layer caching:** `requirements.txt` is copied and installed before the rest of the code, so editing `app.py` does not reinstall scikit-learn.
+
+## How the model works
+
+The training data is generated from a formula, so the model has a known answer to learn:
+
+```
+eta = 8 + distance_km * 3 + prep_time_min * 0.7 + is_raining * 9 + (1 - rider_available) * 6 + noise
+```
+
+| Input | Range in training data | Effect on ETA |
+|---|---|---|
+| `distance_km` | 0.5 to 12 | +3 minutes per km |
+| `prep_time_min` | 5 to 30 | +0.7 minutes per minute of prep |
+| `rider_available` | 0 or 1 | +6 minutes when no rider is free (0) |
+| `is_raining` | 0 or 1 | +9 minutes when raining (1) |
+
+`noise` is random with a standard deviation of 2 minutes. For the sample request (4.5 km, 15 min prep, rider free, raining) the formula gives 8 + 13.5 + 10.5 + 9 = 41, and the model answered **40.5**. Flip `is_raining` to 0 and the answer drops by about 9 minutes.
+
+## Files
+
+| File | Role |
 |---|---|
-| `train.py` | Generates synthetic delivery data and trains a RandomForest → saves `eta_model.pkl` |
-| `app.py` | FastAPI service that loads the model and exposes `/predict` |
-| `requirements.txt` | Pinned Python dependencies (the "shopping list") |
-| `Dockerfile` | The recipe — how to build the container image |
-| `.dockerignore` | Files that should NOT go into the image |
-| `README.md` | This file |
+| [train.py](train.py) | Generates the synthetic data, trains a `RandomForestRegressor` (60 trees, `random_state=42`) and saves `eta_model.pkl`. Runs during `docker build`. |
+| [app.py](app.py) | FastAPI service. Loads `eta_model.pkl` once, defines the `Order` input model, serves `GET /` and `POST /predict`. This is what the container runs. |
+| [requirements.txt](requirements.txt) | Pinned dependencies. |
+| [Dockerfile](Dockerfile) | Build recipe, explained below. |
+| [.dockerignore](.dockerignore) | Keeps `__pycache__`, virtual environments, `.git`, `.env`, notebooks and any local `eta_model.pkl` out of the image. |
+| [assets/](assets/) | Screenshots of the running container and both endpoints. |
 
----
+## The Dockerfile, line by line
 
-## ✅ Prerequisites (macOS)
+| Instruction | What it does | Why it is in this order |
+|---|---|---|
+| `FROM python:3.12-slim` | Starts from a small official Python image | The base layer never changes between builds |
+| `WORKDIR /app` | Sets the folder inside the image | Later commands run here |
+| `COPY requirements.txt .` then `RUN pip install --no-cache-dir -r requirements.txt` | Installs dependencies | Copied **before** the code, so this layer is cached until `requirements.txt` changes. `--no-cache-dir` keeps the image smaller |
+| `COPY . .` | Copies the code | Changes often, so it comes after the install |
+| `RUN python train.py` | Trains and saves the model inside the image | The model is baked in; it is the same in every container from this image |
+| `EXPOSE 8000` | Documents the port | Documentation only; publishing happens with `-p` |
+| `CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]` | Starts the API | `--host 0.0.0.0` is needed so the port is reachable from outside the container; the default `127.0.0.1` would not be |
 
-1. **Docker Desktop** installed and running.
-   ```bash
-   brew install --cask docker
-   ```
-   Then open the Docker Desktop app once. You should see a whale 🐳 icon in your menu bar.
+## Libraries used and why
 
-2. Verify it works:
-   ```bash
-   docker --version
-   docker run hello-world
-   ```
+| Library | Why |
+|---|---|
+| `scikit-learn` | `RandomForestRegressor` |
+| `pandas` | Builds the training table and the one-row input for prediction (the model was trained on named columns, so it is fed named columns) |
+| `joblib` | Saves and loads the trained model |
+| `fastapi` | The API, with automatic validation and a `/docs` page |
+| `uvicorn` | The server that runs FastAPI |
 
-You do **not** need Python, pip, or a virtual environment installed locally.
-That's the whole point of this exercise.
+`pydantic` and `numpy` come in as dependencies of the packages above. The `scikit-learn` version is pinned because a pickled model can break when loaded by a different version.
 
----
+## Setup
 
-## 🚀 Step-by-step: run this project
+Docker Desktop must be running. No Python install, virtual environment or API key is needed.
 
-### Step 1 — Extract the folder
-Unzip `quickbite-eta.zip` and move the `quickbite-eta` folder somewhere you keep
-projects, e.g. `~/Projects/quickbite-eta`.
-
-### Step 2 — Open it in VS Code
-Launch VS Code → **File → Open Folder** → select the `quickbite-eta` folder.
-
-Or from the terminal:
-```bash
-code ~/Projects/quickbite-eta
+```
+docker --version
 ```
 
-**Recommended VS Code extensions** (optional but handy for the demo):
-- *Docker* (by Microsoft) — see your images and containers in the sidebar
-- *Python* (by Microsoft) — syntax highlighting for the code walkthrough
+## How to run
 
-### Step 3 — Make sure Docker Desktop is running
-Check for the whale 🐳 icon in your menu bar. If it's animating, wait until it's steady.
+Run from this folder (`02-concepts/docker-quickbite-eta`).
 
-### Step 4 — Build the image
-Open the VS Code integrated terminal with `` Ctrl + ` `` and run:
-
-```bash
+```
 docker build -t quickbite-eta:v1 .
-```
-
-The first build takes **2–3 minutes** (it pulls the Python base image and installs
-scikit-learn). Watch the output — you'll see `Model saved: eta_model.pkl ✅` scroll by,
-because the model is trained **inside** the image at build time.
-
-Confirm the image exists:
-```bash
-docker images
-```
-
-### Step 5 — Run the container
-```bash
 docker run -d -p 8000:8000 --name eta-service quickbite-eta:v1
 ```
 
-- `-d` → run in the background (detached)
-- `-p 8000:8000` → map port 8000 on your Mac to port 8000 inside the container
-- `--name eta-service` → give the container a friendly name
+- `-d` runs it in the background.
+- `-p 8000:8000` maps port 8000 on my machine to port 8000 in the container.
+- The build output ends the training step with `Model saved: eta_model.pkl`.
 
-Check it's alive:
-```bash
-docker ps
+Check the health endpoint, then predict. The `curl` line below is the PowerShell/Command Prompt form (single line); in Git Bash or macOS use single quotes around the JSON.
+
+```
+curl http://localhost:8000/
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "{\"distance_km\": 4.5, \"prep_time_min\": 15, \"rider_available\": 1, \"is_raining\": 1}"
 ```
 
-### Step 6 — Test the API
+Or open <http://localhost:8000/docs> and use *Try it out* on `POST /predict`.
 
-**Option A — curl:**
-```bash
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{"distance_km": 4.5, "prep_time_min": 15, "rider_available": 1, "is_raining": 1}'
+Useful commands while it runs:
+
+```
+docker ps                           # is it running
+docker logs -f eta-service          # live logs
+docker exec -it eta-service bash    # look inside: ls shows app.py and eta_model.pkl
 ```
 
-Expected response:
-```json
-{"eta_minutes": 40.5, "message": "Your food arrives in 40.5 min 🍔"}
+Stop and clean up:
+
 ```
-
-**Option B — Swagger UI (best for live demos):**
-Open **http://localhost:8000/docs** in your browser, expand `POST /predict`,
-click *Try it out*, edit the values, and hit *Execute*.
-
-Try flipping `"is_raining"` from `0` to `1` and watch the ETA jump by ~9 minutes.
-
-### Step 7 — Explore the running container (optional, great demo moment)
-```bash
-docker logs -f eta-service          # watch live logs (Ctrl+C to exit)
-docker exec -it eta-service bash    # step INSIDE the container
-  ls                                # you'll see app.py, eta_model.pkl, etc.
-  cat app.py
-  exit
-```
-
-### Step 8 — Clean up
-```bash
 docker stop eta-service
 docker rm eta-service
-docker rmi quickbite-eta:v1         # optional: also delete the image
+docker rmi quickbite-eta:v1
 ```
 
----
+To run without Docker (for comparison): `pip install -r requirements.txt`, `python train.py`, `uvicorn app:app --reload`.
 
-## 🐍 Optional: run locally WITHOUT Docker
+## Output
 
-Useful only if you want to demonstrate the "before Docker" pain for contrast.
+![Container running in Docker Desktop](assets/quickbite-eta-docker.png)
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python train.py
-uvicorn app:app --reload
-```
+`eta-service` running from image `quickbite-eta:v1`, port 8000 published.
 
-Then visit http://localhost:8000/docs
+![GET health check](assets/quickbite-eta-get.png)
 
-Deactivate with `deactivate` when done.
+`GET /` returns `{"status": "QuickBite ETA is live"}`.
 
----
+![POST prediction](assets/quickbite-eta-post.png)
 
-## 🍎 Apple Silicon (M1/M2/M3/M4) note
+`POST /predict` with 4.5 km, 15 min prep, rider available and raining returns `eta_minutes: 40.5` in about 33 ms.
 
-If you hit a platform mismatch warning or plan to deploy this image to a cloud
-server (which is usually x86), build for AMD64:
-
-```bash
-docker build --platform linux/amd64 -t quickbite-eta:v1 .
-docker run --platform linux/amd64 -d -p 8000:8000 --name eta-service quickbite-eta:v1
-```
-
----
-
-## 🪤 Troubleshooting
+## Common problems
 
 | Problem | Fix |
 |---|---|
-| `Cannot connect to the Docker daemon` | Docker Desktop isn't open. Launch it and wait for the whale icon. |
-| `port is already allocated` | Something else is on 8000. Find it with `lsof -i :8000`, or use a different host port: `-p 8080:8000` (then test on `localhost:8080`). |
-| `The container name "/eta-service" is already in use` | Remove the old one: `docker rm -f eta-service` |
-| Build is very slow / disk full | Check usage with `docker system df`, then clean up with `docker system prune` |
-| Platform / arch warning | Add `--platform linux/amd64` to build and run |
-| Code changes not showing up | You must rebuild: `docker build -t quickbite-eta:v1 .` then re-run |
+| `Cannot connect to the Docker daemon` | Docker Desktop is not running. Start it and wait until it is ready. |
+| `port is already allocated` | Something else uses 8000. Use another host port, for example `-p 8080:8000`, then call `localhost:8080`. |
+| `container name "/eta-service" is already in use` | `docker rm -f eta-service` |
+| Code change has no effect | The image is a snapshot. Rebuild (`docker build -t quickbite-eta:v1 .`), remove the old container and run again. |
+| Can reach the app inside the container but not from outside | The server must listen on `0.0.0.0`, as in the `CMD`. |
 
----
-
-## 🔑 Key concepts demonstrated here
-
-- **Dockerfile anatomy** — `FROM`, `WORKDIR`, `COPY`, `RUN`, `EXPOSE`, `CMD`
-- **Layer caching** — `requirements.txt` is copied *before* the rest of the code, so
-  dependency installation is cached and only re-runs when dependencies actually change
-- **Port mapping** — `-p host:container`
-- **`.dockerignore`** — keeping `venv/`, `.git/`, and secrets out of the image
-- **Build-time training** — the model is baked into the image, so the container is
-  fully self-contained at runtime
-
----
-
-## 🏠 Homework
-
-1. **Easy** — Push this image to Docker Hub: `docker tag` + `docker push`
-2. **Medium** — Add a `/batch_predict` endpoint that accepts a list of orders
-3. **Hard** — Convert the Dockerfile to a **multi-stage build** and cut the image size by 40%
-
----
+[← Back to main README](../../README.md)

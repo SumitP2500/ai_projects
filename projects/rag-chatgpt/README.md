@@ -1,290 +1,169 @@
-# ScalerGPT 📚
+# RAG ChatGPT with Docker
 
-A **RAG chatbot** over your own notes — FastAPI + OpenAI + ChromaDB, running as a
-two-container application orchestrated with Docker Compose.
+A RAG chatbot over my own notes, running as two Docker containers: a FastAPI app and a Chroma vector database. Drop `.md` or `.txt` notes into `docs/`, ingest them, then ask questions; the answer comes only from the notes. It uses the same RAG idea as [chat-with-pdf](../chat-with-pdf/README.md), run as a Dockerised service with OpenAI.
 
-Part of the *Dockerize Everything: ML → LLM → Agents* masterclass.
-This is **Project 2 of 3** (after QuickBite ETA, before DeskBuddy).
+## Idea
 
-> **What it does:** you drop `.md` / `.txt` notes into `docs/`, run one ingest command,
-> and then ask questions in plain English. The app finds the most relevant passages and
-> has GPT answer using only those passages.
+Same two phases as every RAG system, but now spread over two containers:
 
----
+1. **Ingest (once, or whenever the notes change):** `ingest.py` reads every `docs/*.md` and `docs/*.txt`, splits each file into chunks on blank lines, and upserts them into a Chroma collection called `notes`. Chroma calls OpenAI `text-embedding-3-small` to turn each chunk into a vector.
+2. **Ask (every question):** `POST /ask` retrieves the 3 closest chunks, puts them in a system prompt ("answer using ONLY the context below, otherwise say you don't know") and asks `gpt-4o-mini` for the answer.
 
-## ⚠️ Read this first — three rules that prevent 90% of problems
-
-**1. After editing ANY file, you must rebuild.**
-```bash
-docker compose up -d --build
 ```
-Without `--build`, Compose reuses the cached image and your edits never reach the
-container. You will edit a file, restart, see no change, and lose ten minutes.
+you --> app container (FastAPI, app.py) --> chroma container (vector DB, volume chroma_data)
+                     |
+                     +--> OpenAI API (embeddings + chat)
+```
 
-> **Mental model:** the image is a *photograph*, not a *mirror*. Editing the source file
-> does not update the photograph — you have to take a new one.
+What is new compared with the QuickBite ETA project and the chat-with-pdf project:
 
-**2. Do not paste commands with trailing `#` comments into zsh.**
-macOS zsh does not treat `#` as a comment in interactive mode. If you paste
-`docker compose ps -a   # some note` and the note contains an apostrophe, your terminal
-hangs showing `quote>`. Press **Ctrl+C** and re-run the command without the comment.
+- **Two containers started together with Docker Compose** instead of one `docker run`.
+- **Service-name networking:** the app reaches the database at `chroma:8000`, not an IP address.
+- **A volume** (`chroma_data`) keeps the vector database after the containers are removed.
+- **Secrets at runtime:** the OpenAI key comes from `.env` through `env_file`; it is never inside the image.
+- **A hosted vector DB and hosted models** (Chroma server, OpenAI) instead of the in-memory Chroma and local MiniLM model used in chat-with-pdf.
+- **Startup retry:** the app waits for Chroma instead of crashing (see "Two Docker details").
 
-**3. `docker compose ps` hides dead containers.**
-If a service is missing from the list, it exited. Use `docker compose ps -a` to see it,
-then `docker compose logs <service>` for the reason.
+## Files
 
----
-
-## 🆕 What's new versus the ML project
-
-QuickBite ETA was a single container. This one adds four new ideas:
-
-| New concept | Why it appears here |
+| File | Role |
 |---|---|
-| **Secrets via `.env`** | We now call a paid API. The key must never be baked into the image. |
-| **Docker Compose** | Two containers (app + vector DB) that start together and talk to each other. |
-| **Service-name networking** | The app reaches the database at `http://chroma:8000` — no IP addresses. |
-| **Volumes** | The vector DB has *state*. It must survive `docker compose down`. |
+| [app.py](app.py) | FastAPI service. Checks the key, connects to Chroma with retries, serves `GET /` (health and chunk count) and `POST /ask` (retrieve, augment, generate). |
+| [ingest.py](ingest.py) | One-off job run inside the app container: loads `docs/`, chunks, upserts into Chroma. |
+| [docs/](docs/) | The knowledge base: three short notes on Docker basics, Compose and volumes, and RAG. Replace them with your own. |
+| [Dockerfile](Dockerfile) | Recipe for the **app** container only; Chroma uses the prebuilt `chromadb/chroma:0.6.3` image. |
+| [docker-compose.yml](docker-compose.yml) | Defines both services, their ports, environment, the volume and restart policy. |
+| [requirements.txt](requirements.txt) | Pinned dependencies. |
+| [.env.example](.env.example) | Template with the variable name `OPENAI_API_KEY`; copy to `.env`. |
+| [.dockerignore](.dockerignore) / [.gitignore](.gitignore) | Keep `.env`, virtual environments and `.git` out of the image, and `.env` out of git. |
+| [assets/](assets/) | Screenshots. |
 
----
+## Settings worth knowing
 
-## 📁 What's in this folder
+| Setting | Value | Where | Effect |
+|---|---|---|---|
+| Chat model | `gpt-4o-mini` | `app.py` | Writes the final answer; no `temperature` is set, so it uses the default |
+| Embedding model | `text-embedding-3-small` | `app.py`, `ingest.py` | Must be the same in both files, otherwise questions and chunks live in different vector spaces |
+| `n_results` | 3 | `app.py` | Chunks put into the prompt; returned as `sources_used` |
+| Chunking | split on blank lines, drop pieces of 40 characters or less | `ingest.py` | One paragraph is one chunk; headings alone are dropped |
+| Chunk id | `<file name>::<index>` | `ingest.py` | `upsert` overwrites by id, so re-running ingest does not create duplicates |
+| Collection | `notes` | both | Same name in both files so they share data |
+| Connect retries | 30 x 2 s in the app, 10 x 2 s in ingest | both | Waits for Chroma to boot |
 
-| File | Purpose |
+The three sample notes contain 5 paragraphs each, which is why ingest reports **15 chunks from 3 files**.
+
+## The Docker pieces
+
+**Dockerfile** (app only): `python:3.12-slim`, copy and install `requirements.txt` first (layer cache), then `COPY . .`, `EXPOSE 8000`, start `uvicorn`. Because of `COPY . .` the `docs/` folder is **inside the image**, so `ingest.py` reads the copy in the container.
+
+**docker-compose.yml:**
+
+| Part | What it does |
 |---|---|
-| `app.py` | FastAPI service — `/ask` runs retrieve → augment → generate |
-| `ingest.py` | Reads `docs/*.md` and `docs/*.txt`, chunks them, embeds them into Chroma |
-| `docs/` | Sample knowledge base (3 markdown notes). Replace with your own! |
-| `requirements.txt` | Pinned Python dependencies |
-| `Dockerfile` | Recipe for the **app** container (Chroma uses a prebuilt image) |
-| `docker-compose.yml` | Defines both services, the network, and the volume |
-| `.env.example` | Template for your API key — copy to `.env` |
-| `.dockerignore` | Keeps `.env`, `venv/`, `.git/` out of the image |
-| `.gitignore` | Keeps `.env` out of version control |
+| `app.build: .` | Builds the app image from the Dockerfile |
+| `app.ports: "8000:8000"` | My machine's 8000 to the app's 8000 |
+| `app.env_file: .env` | Injects `OPENAI_API_KEY` when the container starts |
+| `app.environment` | `CHROMA_HOST=chroma` (the service name) and `CHROMA_PORT=8000` |
+| `app.depends_on: chroma` | Start Chroma first (but see below) |
+| `chroma.image: chromadb/chroma:0.6.3` | Prebuilt database image; its version matches `chromadb-client==0.6.3` |
+| `chroma.ports: "8001:8000"` | Published only so I can reach Chroma from my machine for debugging |
+| `chroma.volumes: chroma_data:/chroma/chroma` | Stores the vectors outside the container |
+| `restart: unless-stopped` | Docker restarts a crashed container |
 
----
+### Two Docker details worth remembering
 
-## ✅ Prerequisites
+**Published port vs internal port.** Chroma listens on 8000 *inside* its container. `8001:8000` only exposes it to my machine. The app is already inside the Docker network, so it must use `CHROMA_PORT=8000`; using 8001 gives connection refused.
 
-1. **Docker Desktop** running (whale 🐳 icon steady in the menu bar).
-2. **An OpenAI API key** with credit — <https://platform.openai.com/api-keys>.
+**`depends_on` waits for start, not for ready.** Chroma takes a few seconds to accept connections. That is why `connect_to_chroma()` in `app.py` retries up to 60 seconds. A `healthcheck` plus `depends_on: condition: service_healthy` is the other fix.
 
-This project makes real paid API calls, but they are tiny: embedding the three sample
-docs plus a handful of questions costs well under one US cent using
-`text-embedding-3-small` and `gpt-4o-mini`.
+## Libraries used and why
 
-You do **not** need Python installed locally.
+| Library | Why |
+|---|---|
+| `fastapi`, `uvicorn` | The API and its server, with a `/docs` page |
+| `openai` | Chat completion with `gpt-4o-mini` |
+| `chromadb-client` | Thin client that talks to the Chroma server; keeps the app image small because the database runs in its own container. Also provides the OpenAI embedding function |
 
----
+## Setup
 
-## 🚀 Step-by-step
+1. Docker Desktop running.
+2. An OpenAI API key with a little credit. The three sample notes plus a few questions cost well under one US cent with these two models.
+3. Create the `.env` file in this folder (it is git-ignored):
 
-### Step 1 — Extract and open in VS Code
-Unzip and move the folder to e.g. `~/Projects/scalergpt`, then:
-```bash
-code ~/Projects/scalergpt
 ```
-Or VS Code → **File → Open Folder**.
-
-### Step 2 — Create your `.env` file ⚠️ don't skip
-In the VS Code terminal (`` Ctrl + ` ``):
-```bash
-cp .env.example .env
-```
-Open `.env` and replace the placeholder with your real key:
-```
-OPENAI_API_KEY=sk-proj-your-actual-key-here
-```
-No quotes, no spaces around the `=`. `.env` is already gitignored and dockerignored.
-
-Verify it exists:
-```bash
-ls -la .env
+copy .env.example .env
 ```
 
-### Step 3 — Confirm Docker Desktop is running
-Whale 🐳 icon steady in the menu bar.
+Then edit `.env` to `OPENAI_API_KEY=your_key_here` (no quotes, no spaces around `=`).
 
-### Step 4 — Start both containers
-```bash
+## How to run
+
+Run from this folder (`projects/rag-chatgpt`).
+
+```
 docker compose up -d --build
-```
-First run takes 2–4 minutes (builds your app image, pulls Chroma from Docker Hub).
-
-### Step 5 — Verify both are up
-```bash
 docker compose ps -a
-```
-Both `scalergpt-app` and `scalergpt-chroma` should show **Up**. If `app` shows
-**Exited**, jump to Troubleshooting below.
-
-Check the startup log:
-```bash
 docker compose logs app
 ```
-Look for `[ScalerGPT] Connected to chroma at chroma:8000`.
 
-### Step 6 — Health check
-```bash
+The log should show `Connected to chroma at chroma:8000`. Then:
+
+```
+curl http://localhost:8000/
+docker compose exec app python ingest.py
 curl http://localhost:8000/
 ```
-```json
-{"status": "ScalerGPT is live", "docs_indexed": 0, "chroma_host": "chroma", "chroma_port": 8000}
-```
-`docs_indexed: 0` is expected — nothing loaded yet.
 
-### Step 7 — Ingest the documents
-```bash
-docker compose exec app python ingest.py
-```
-```
-Ingested 15 chunks from 3 file(s) ✅
-Collection now holds 15 chunks total.
-```
-Note what just happened: you ran a script **inside a live container**. This is exactly
-how you'd run database migrations or one-off jobs in production.
+- The first `GET /` shows `docs_indexed: 0`.
+- Ingest prints `Ingested 15 chunks from 3 file(s)` and `Collection now holds 15 chunks total.`
+- The second `GET /` shows `docs_indexed: 15`.
 
-Re-check `curl http://localhost:8000/` — `docs_indexed` is now greater than zero.
+Ask a question (PowerShell/Command Prompt form), or use <http://localhost:8000/docs> and `POST /ask`:
 
-### Step 8 — Ask a question 🎉
-```bash
-curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d '{"query": "Why should I copy requirements.txt before the rest of my code?"}'
 ```
-
-Or use the **Swagger UI** at **<http://localhost:8000/docs>** — expand `POST /ask`,
-click *Try it out*, type a question, hit *Execute*. Better for live demos.
+curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d "{\"query\": \"Why should I copy requirements.txt before the rest of my code?\"}"
+```
 
 Questions worth trying:
-- *What is the difference between an image and a container?*
-- *What happens to my data when I run docker compose down?*
-- *Why does chunk size matter in RAG?*
-- *What is the capital of France?* ← should say it doesn't know
 
-That last one is the important one. It proves answers are **grounded in your documents**
-rather than the model's general memory.
+- What is the difference between an image and a container?
+- What happens to my data when I run docker compose down?
+- Why does chunk size matter in RAG?
+- What is the capital of France? (should say it does not know; this shows the answer is grounded in the notes)
 
-### Step 9 — The volume persistence demo 💡
-The strongest moment in this project. Destroy everything, bring it back, watch the data
-survive:
-```bash
-docker compose down
-docker compose up -d
-curl http://localhost:8000/
+**Volume check:** run `docker compose down`, then `docker compose up -d`, then `GET /`. `docs_indexed` is still 15 without running ingest again, because the vectors are in the `chroma_data` volume. `docker compose down -v` deletes the volume and the data.
+
+**Using my own notes:** replace the files in `docs/`, then `docker compose up -d --build` (the notes are copied into the image at build time) and run ingest again.
+
 ```
-`docs_indexed` is still greater than zero. You never re-ran `ingest.py`, yet the
-embeddings are intact — they live in the `chroma_data` volume, not inside the container.
-
-To actually delete them you must remove the volume:
-```bash
-docker compose down -v
+docker compose logs -f app        # follow the app log
+docker compose down               # stop, keep the data
+docker compose down -v            # stop and delete the vector data
 ```
 
-### Step 10 — Watch the logs
-```bash
-docker compose logs -f          # both services, interleaved
-docker compose logs -f app      # just the app
-```
-`Ctrl+C` to stop following.
+## Output
 
-### Step 11 — Use your own notes
-```bash
-rm docs/*.md
-cp ~/path/to/your/notes.md docs/
-docker compose up -d --build
-docker compose exec app python ingest.py
-```
+![Both containers running in Docker Desktop](assets/rag_chatGpt_docker.png)
 
-### Step 12 — Clean up
-```bash
-docker compose down       # stop, keep the data
-docker compose down -v    # stop and wipe the vector DB
-```
+The `rag-chatgpt` project with `scalergpt-chroma` (8001:8000) and `scalergpt-app` (8000:8000) both running.
 
----
+![POST /ask](assets/rag_chatGpt_question.png)
 
-## 🔑 Two things most people get wrong
+"Why should I copy requirements.txt before the rest of my code?" returned `200 OK` in about 5 seconds with the answer from `docker-basics.md` (dependencies change rarely, code changes constantly, so Docker reuses cached layers) and `sources_used: 3`.
 
-### 1. Published port vs internal port
-
-```yaml
-  app:
-    environment:
-      - CHROMA_HOST=chroma
-      - CHROMA_PORT=8000     # <-- INTERNAL port
-
-  chroma:
-    ports:
-      - "8001:8000"          # <-- PUBLISHED port, for your Mac only
-```
-
-Chroma listens on port **8000 inside its own container**. The `8001:8000` mapping exists
-purely so *you* can reach it from your Mac at `localhost:8001` for debugging.
-
-The app is already **inside** the Docker network, so it uses the internal port `8000`.
-Setting `CHROMA_PORT=8001` gives you connection-refused.
-
-> **Analogy:** `8001` is the building's street gate, used by visitors from outside.
-> `8000` is the flat number, used by people who already live in the building.
-
-### 2. `depends_on` waits for START, not for READY
-
-`depends_on: [chroma]` only guarantees Chroma's container has been *started* — not that
-it is accepting connections. Chroma needs several seconds to boot. If the app connects
-immediately it gets `Connection refused` and uvicorn exits.
-
-This is why `app.py` wraps the connection in `connect_to_chroma()`, which retries for up
-to 60 seconds and prints its progress. The alternative fix is a `healthcheck` on chroma
-plus `depends_on: condition: service_healthy`.
-
-This is one of the most common Compose gotchas in the wild.
-
----
-
-## 🪤 Troubleshooting
+## Common problems
 
 | Problem | Fix |
 |---|---|
-| Edited a file, nothing changed | You must rebuild: `docker compose up -d --build` |
-| `docker compose ps` shows only chroma | The app exited. `docker compose ps -a` to see it, `docker compose logs app` for why. |
-| Terminal stuck at `quote>` | You pasted a command containing `#` and an apostrophe into zsh. Press Ctrl+C. |
-| `OPENAI_API_KEY is missing` | Step 2. Create `.env` from `.env.example` with a real key, then `docker compose up -d --force-recreate`. |
-| `AuthenticationError` / `401` | Key is wrong or has stray quotes/spaces in `.env`. |
-| `RateLimitError` / `insufficient_quota` | No credit on your OpenAI account. Add billing. |
-| `Could not connect to a Chroma server` at `app.py` line ~29 | You are running the OLD `app.py` without the retry loop. Confirm with `grep -c connect_to_chroma app.py` — if it prints `0`, replace the file and rebuild with `--build`. |
-| `Connection refused` to chroma | Check `CHROMA_PORT` is `8000`, not `8001`. |
-| `No documents indexed yet` from `/ask` | Run Step 7. |
-| `port is already allocated` | `lsof -i :8000` to find the culprit, or change the mapping to `"8080:8000"`. |
-| Edited `.env`, no effect | Env vars load at container start: `docker compose up -d --force-recreate` |
-| Chroma keeps restarting | `docker compose logs chroma`. Usually a stale volume — `docker compose down -v`. |
+| Edited a file, nothing changed | The image is a snapshot, not a mirror. Rebuild: `docker compose up -d --build` |
+| `docker compose ps` shows only chroma | The app exited and `ps` hides stopped containers. Use `docker compose ps -a`, then `docker compose logs app` |
+| `OPENAI_API_KEY is missing` | Create `.env` from `.env.example`, then `docker compose up -d --force-recreate` |
+| Edited `.env`, no effect | Variables are read when the container starts: `docker compose up -d --force-recreate` |
+| `401` / `AuthenticationError` | Wrong key, or quotes or spaces in `.env` |
+| `insufficient_quota` / rate limit | No credit on the OpenAI account |
+| `Connection refused` to chroma | `CHROMA_PORT` must be `8000` (internal), not `8001` |
+| `No documents indexed yet` from `/ask` | Run `docker compose exec app python ingest.py` |
+| `port is already allocated` | Change the left side of the mapping, for example `"8080:8000"` |
+| Chroma keeps restarting | `docker compose logs chroma`; often a stale volume, fix with `docker compose down -v` |
 
----
-
-## 🔑 Key concepts demonstrated
-
-- **Secrets management** — `.env` + `env_file`, never `ENV KEY=...` in a Dockerfile
-  (anyone can read that back with `docker history`)
-- **Multi-container orchestration** — one `docker compose up` instead of many `docker run`
-- **Service discovery** — containers reach each other by service name, never by IP
-- **Published vs internal ports**
-- **Startup ordering vs startup readiness** — why `depends_on` isn't enough
-- **Volumes** — separating disposable compute from persistent state
-- **`docker compose exec`** — running one-off commands inside a live container
-- **Thin-client architecture** — `chromadb-client` keeps the app image small because the
-  heavy database runs in its own container
-- **Image immutability** — code is baked in at build time; `--build` is mandatory after edits
-
----
-
-## 🏠 Homework
-
-1. **Easy** — Add a `/sources` endpoint returning which files are currently indexed.
-2. **Medium** — Replace the retry loop with a proper `healthcheck` on chroma plus
-   `depends_on: condition: service_healthy`. Compare the two approaches.
-3. **Hard** — Swap OpenAI embeddings for a local model so retrieval makes zero paid API
-   calls. Compare the resulting image size.
-4. **Boss level** — Add a third service: a small Streamlit or static HTML front end that
-   calls `/ask`, wired into the same compose file.
-
----
-
-Made with 🐳 for **Future with Shivank**
+[← Back to main README](../../README.md)

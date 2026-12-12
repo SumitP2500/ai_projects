@@ -248,3 +248,53 @@ Pick from [readings/day4.md](readings/day4.md): section 2 before A1, section 3 b
 **Done when:** all 5 off-topic questions are refused without a model call, and at least 4 of the 5 on-topic questions still get answers. Note any that failed and why.
 
 *Where this leads:* measuring retrieval like this is the start of evaluating a RAG system.
+
+---
+
+## Day 5
+
+Covers Day 5 work: [QuickBite ETA](../02-concepts/docker-quickbite-eta/README.md) (one container) and [RAG ChatGPT](../projects/rag-chatgpt/README.md) (two containers with Compose). Work on a copy or a branch so the working projects stay intact.
+
+### Readings (about 20 minutes in total)
+
+Pick from [readings/day5.md](readings/day5.md): section 3 before A1, section 2 before A2, and sections 4 and 6 before A3 and A4.
+
+### A1. Reject bad orders
+
+- [ ] Done
+
+**Concept:** the API only checks types, so a nonsense order still gets an ETA.
+
+**Task:** in `app.py` constrain the `Order` fields (distance 0.1 to 50 km, prep time 0 to 120 minutes, `rider_available` and `is_raining` only 0 or 1). Rebuild the image and send five bad requests.
+
+**Done when:** every bad request returns `422` with a message that names the field, and the original sample request still returns `40.5`.
+
+### A2. Prove the layer cache and shrink the image
+
+- [ ] Done
+
+**Concept:** instruction order decides what rebuilds, and a multi-stage build keeps build-only files out of the final image.
+
+**Task:** run `docker images` and note the size. Edit one line in `app.py` and rebuild, then add a package to `requirements.txt` and rebuild; note which steps say `CACHED`. Then convert the Dockerfile to two stages and compare the final size.
+
+**Done when:** you can state which steps reran in each rebuild and why, and you have the before and after image sizes.
+
+### A3. Return and verify the sources
+
+- [ ] Done
+
+**Concept:** an answer is easier to trust when it names its sources, and ingest should keep the index in step with `docs/`.
+
+**Task:** change `/ask` to return the `source` file name of each retrieved chunk instead of only `sources_used`. Then make ingest remove chunks whose file no longer exists in `docs/`.
+
+**Done when:** a question about Compose lists `compose-and-volumes.md`, and after you delete a note and re-run ingest, a question about it is answered with "I don't know".
+
+### A4. Wait for Chroma properly
+
+- [ ] Done
+
+**Concept:** `depends_on` waits for a container to start, not to be ready.
+
+**Task:** add a `healthcheck` to the `chroma` service and use `depends_on` with `condition: service_healthy` for `app`. Run `docker compose down` then `up -d` and read `docker compose logs app`.
+
+**Done when:** the app log shows a connection on the first try without "Waiting for chroma" lines, and you can explain in one sentence what the retry loop in `app.py` still protects against.
