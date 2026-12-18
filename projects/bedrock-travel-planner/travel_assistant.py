@@ -14,17 +14,18 @@ WHAT TO WATCH: the agent calls get_weather_forecast FIRST, feeds those numbers
 into suggest_packing_list, then prices the trip and compares to the budget.
 Nobody wrote that sequence — the loop worked it out.
 
-    python shivank3/travel_assistant.py
-    python shivank3/travel_assistant.py "I'm going to Manali for 4 days, budget 15000"
+    python projects/bedrock-travel-planner/travel_assistant.py
+    python projects/bedrock-travel-planner/travel_assistant.py "I'm going to Manali for 4 days, budget 15000"
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, so `common` is importable
 
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
 from strands_tools import calculator
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 @tool
@@ -129,11 +130,11 @@ if __name__ == "__main__":
 #
 # EASY    Add a get_visa_requirements(country) tool, ask about an intl. trip.
 # MEDIUM  Replace the mock weather with a real API call using `requests`
-#         (same pattern as shivank2/01_function_to_tool.py).
+#         (same pattern as module/03_function_to_tool.py).
 # MEDIUM  Regroup the three tools into a TravelTools class with shared state
-#         (see shivank2/08_class_based_tools.py).
+#         (see module/10_class_based_tools.py).
 # HARDER  Make the weather + cost lookups async so a multi-city comparison
-#         runs in parallel (see shivank2/09_async_tools.py).
+#         runs in parallel (see module/11_async_tools.py).
 # HARDER  Add file_write from strands_tools and have the agent save an
 #         itinerary to disk.
 # ---------------------------------------------------------------------------

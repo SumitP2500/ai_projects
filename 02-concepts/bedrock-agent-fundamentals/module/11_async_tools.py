@@ -9,17 +9,18 @@ PARALLEL, so the whole thing takes about 2 seconds instead of 6.
 
 WATCH THE PRINTED TIMING at the end — that IS the lesson.
 
-    python shivank2/09_async_tools.py
+    python module/11_async_tools.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 import asyncio
 import time
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 @tool

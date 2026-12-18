@@ -11,16 +11,17 @@ That prompt is a real safety feature — in production you often WANT a human
 approving actions. If a script ever seems to hang, it's probably waiting for
 you to type 'y'.
 
-    python shivank2/06_multi_prebuilt_tools.py
+    python module/08_multi_prebuilt_tools.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent
 from strands.models.bedrock import BedrockModel
 from strands_tools import http_request, calculator, file_write
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 agent = Agent(
     model=BedrockModel(model_id=MODEL_ID),

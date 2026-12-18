@@ -6,15 +6,16 @@ write your own. Here: an online store checking stock.
 The mock dictionary stands in for a real database. The agent-facing part —
 decorator, type hints, docstring — is identical either way.
 
-    python shivank2/04_custom_tool_inventory.py
+    python module/06_custom_tool_inventory.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 @tool

@@ -10,16 +10,17 @@ An empty list is a valid result, not an error.
 use_aws CAN modify real resources. In a class, demo read-only requests only,
 on a sandbox account.
 
-    python shivank2/07_use_aws.py
+    python module/09_use_aws.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent
 from strands.models.bedrock import BedrockModel
 from strands_tools import use_aws
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 agent = Agent(
     model=BedrockModel(model_id=MODEL_ID),

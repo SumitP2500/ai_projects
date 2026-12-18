@@ -4,7 +4,7 @@ Use this whenever you hit a retired-model error:
     ResourceNotFoundException ... end of its life
     ... marked by provider as Legacy
 
-Pick a live model from this list, add the "us." prefix, and set it in config.py.
+Pick a live model from this list, add the "us." prefix, and set it in common/bedrock_config.py.
 
     python 01_list_models.py
 """
@@ -27,5 +27,5 @@ for m in models:
 
 print("\nTo call these from code, prefix with 'us.' — for example:")
 print("  us.anthropic.claude-haiku-4-5-20251001-v1:0")
-print("\nSet your choice in config.py (MODEL_ID), or:")
+print("\nSet your choice in common/bedrock_config.py (MODEL_ID), or:")
 print("  export MODEL_ID='us.anthropic.claude-haiku-4-5-20251001-v1:0'\n")

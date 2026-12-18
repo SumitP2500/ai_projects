@@ -9,15 +9,16 @@ THE FIX:
 Group related tools in a class. They share ONE connection (here, one dict)
 via self, created once in __init__.
 
-    python shivank2/08_class_based_tools.py
+    python module/10_class_based_tools.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 class InventoryTools:

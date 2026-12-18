@@ -9,15 +9,16 @@ Four lines is a whole agent:
 There are no tools here, so the agentic loop runs exactly once.
 This is the "before" picture for Module 2.
 
-    python shivank1/01_hello_world_agent.py
+    python module/01_hello_world_agent.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent
 from strands.models.bedrock import BedrockModel
-from config import NOVA_LITE
+from common.bedrock_config import NOVA_LITE
 
 # Nova Lite: Amazon's cheapest model — ideal for a first run.
 model = BedrockModel(model_id=NOVA_LITE)

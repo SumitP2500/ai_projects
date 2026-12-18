@@ -6,15 +6,16 @@ task. It's three: query, analyse, send.
 You give the agent three small tools. You NEVER tell it the order.
 It works out: get data -> analyse it -> email the result. That's planning.
 
-    python shivank2/03_multi_tool_sales.py
+    python module/05_multi_tool_sales.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 @tool

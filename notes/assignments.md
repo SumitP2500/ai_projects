@@ -308,3 +308,63 @@ Pick from [readings/day5.md](readings/day5.md): section 3 before A1, section 2 b
 **Task:** in [tool-agent-with-memory](../projects/tool-agent-with-memory/README.md), add `POST /days_between` to `tools/app.py` (two ISO dates in, number of days out), describe it in `TOOL_DEFS` and route it in `call_tool()`. Add `GET /history/{session_id}` to the agent that returns the stored messages. Rebuild with `docker compose up -d --build` and ask "How many days from 2026-12-12 to 2027-01-26, and what is that times 24?".
 
 **Done when:** `/history/<session_id>` shows the user message, the tool requests, the `role: "tool"` results for both `days_between` and `calculator`, and the final answer, and you can say whether the two tools were called in the same round or in two rounds and why. Note from `docker images` which images were rebuilt.
+
+---
+
+## Day 6
+
+Covers Day 6 work: the [Bedrock Agent Fundamentals](../02-concepts/bedrock-agent-fundamentals/README.md) lessons and the [Bedrock Travel Planner](../projects/bedrock-travel-planner/README.md) capstone. Work on a copy or a branch so the working code stays intact. Use Amazon Nova Lite and read-only AWS calls only.
+
+### Readings (about 30 minutes in total)
+
+Pick from [readings/day6.md](readings/day6.md): section 2 before A1, section 4 before A2, section 7 before A3 and A4, and sections 3 and 5 before A5.
+
+### A1. Break and fix a docstring
+
+- [ ] Done
+
+**Concept:** the docstring is the manual the model reads; it decides whether the tool is called.
+
+**Task:** in `module/03_function_to_tool.py`, change the docstring of `check_server_status` to `"""Does a thing."""` and ask "Is https://httpbin.org/get up?". Then write a docstring that says plainly when the tool should be used, and ask again. Try three versions of the docstring in total.
+
+**Done when:** you have a table of the three docstrings with whether the agent called the tool for each, and one sentence on what the best version said that the worst one did not.
+
+### A2. A credentials check you can trust
+
+- [ ] Done
+
+**Concept:** credentials are per terminal, they expire, and environment variables override saved ones.
+
+**Task:** open a new terminal and run `aws sts get-caller-identity`, then paste a fresh credential block and run it again. Set a wrong `AWS_ACCESS_KEY_ID` on purpose, see the error, then `unset` it. Finally run `git grep -nE "AKIA|ASIA|aws_secret_access_key"` over the repo.
+
+**Done when:** you can say which source the credentials came from in each of the three runs, and the `git grep` finds no real key (documentation placeholders such as `ASIA...` do not count).
+
+### A3. Real weather in the travel planner
+
+- [ ] Done
+
+**Concept:** a tool is a function; only the body changes when mock data becomes a real API, while the decorator, type hints and docstring stay as they are.
+
+**Task:** in [travel_assistant.py](../projects/bedrock-travel-planner/travel_assistant.py), make `get_weather_forecast` call a free weather API with `requests`, falling back to the mock values when the call fails. Ask about a city that is not in the dictionary.
+
+**Done when:** the answer for a new city uses real numbers, the agent still calls the weather tool first, and a deliberate network failure gives a sensible fallback instead of a crash.
+
+### A4. Group the tools and run them in parallel
+
+- [ ] Done
+
+**Concept:** class-based tools share one resource; async tools run lookups at the same time.
+
+**Task:** regroup the three travel tools into a `TravelTools` class that holds the forecast and price tables in `__init__`. Then make `estimate_trip_cost` an `async` tool with a 2-second `asyncio.sleep`, and ask for a comparison of Goa, Jaipur and Manali using `agent.invoke_async`.
+
+**Done when:** the three cost lookups finish in about 2 seconds in total (print the elapsed time), and you can explain what would make them take about 6 seconds again.
+
+### A5. Add a tool the agent must plan around
+
+- [ ] Done
+
+**Concept:** the agent chooses the order of tools from their descriptions and the system prompt, with no sequence in your code.
+
+**Task:** add `get_visa_requirements(country)` and the pre-built `file_write` to the travel planner. Change the system prompt so the agent saves the final itinerary to `itinerary.txt` only when the user asks for it. Run "Plan 5 days in Dubai for 2, budget 150000 rupees, and save it" and the same question without "and save it".
+
+**Done when:** the first run creates `itinerary.txt` and the second does not, you can list the tool calls in order for each run, and you have noted what the `file_write` consent prompt asked before it wrote anything.

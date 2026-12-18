@@ -1,4 +1,4 @@
-# Future with Shivank — AI Agents on AWS
+# AI Agents on AWS
 
 Hands-on masterclass code. Build agents with the AWS Strands SDK on Amazon Bedrock.
 
@@ -56,54 +56,52 @@ Checks Python, packages, credentials, region, Bedrock — **and makes a real mod
 
 ## Running the lessons
 
-Run everything **from this folder** (the one with `config.py`), not from inside `shivank1/`.
+Run everything **from this folder** (the one with `00_check_setup.py`). The lessons import the shared model settings from [common/bedrock_config.py](../../common/bedrock_config.py) at the repo root, and find it themselves.
 
-### Module 1 — first agents
+### Module 1 — first agents (lessons 01–02)
 
 ```bash
-python shivank1/01_hello_world_agent.py        # simplest agent, no tools
-python shivank1/02_hello_world_langgraph.py    # with a tool — watch the loop
+python module/01_hello_world_agent.py        # simplest agent, no tools
+python module/02_hello_world_langgraph.py    # with a tool — watch the loop
 ```
 
-### Module 2 — tools
+### Module 2 — tools (lessons 03–11)
 
 ```bash
-python shivank2/01_function_to_tool.py         # THE core idea: @tool
-python shivank2/02_tip_calculator.py           # first useful tool agent
-python shivank2/03_multi_tool_sales.py         # 3 tools, agent picks the order
-python shivank2/04_custom_tool_inventory.py    # build your own tool
-python shivank2/05_prebuilt_tools.py           # community tools + system prompt
-python shivank2/06_multi_prebuilt_tools.py     # combining several tools
-python shivank2/07_use_aws.py                  # one tool, many AWS services
-python shivank2/08_class_based_tools.py        # shared-resource pattern
-python shivank2/09_async_tools.py              # parallel tools: 2s not 6s
+python module/03_function_to_tool.py         # THE core idea: @tool
+python module/04_tip_calculator.py           # first useful tool agent
+python module/05_multi_tool_sales.py         # 3 tools, agent picks the order
+python module/06_custom_tool_inventory.py    # build your own tool
+python module/07_prebuilt_tools.py           # community tools + system prompt
+python module/08_multi_prebuilt_tools.py     # combining several tools
+python module/09_use_aws.py                  # one tool, many AWS services
+python module/10_class_based_tools.py        # shared-resource pattern
+python module/11_async_tools.py              # parallel tools: 2s not 6s
 ```
 
-### Module 3 — capstone
+### Module 3 — capstone (now in `projects/`)
 
 ```bash
-python shivank3/travel_assistant.py
+# see projects/bedrock-travel-planner/README.md for the exact commands
 
-# or ask your own question:
-python shivank3/travel_assistant.py "I'm going to Manali for 4 days, budget 15000"
 ```
 
 ---
 
 ## Two experiments worth doing in class
 
-**1. Break a docstring.** In `shivank2/01_function_to_tool.py`, change the tool's docstring to just `"""Does a thing."""` and re-run. The agent often stops calling the tool. The docstring isn't a comment — it's the manual the *model* reads to decide if your tool is relevant.
+**1. Break a docstring.** In `module/03_function_to_tool.py`, change the tool's docstring to just `"""Does a thing."""` and re-run. The agent often stops calling the tool. The docstring isn't a comment — it's the manual the *model* reads to decide if your tool is relevant.
 
-**2. Watch the loop.** Run `shivank1/02_hello_world_langgraph.py` and look at the empty `ai:` line. That's the model choosing to *use a tool* instead of answering. That is the agentic loop.
+**2. Watch the loop.** Run `module/02_hello_world_langgraph.py` and look at the empty `ai:` line. That's the model choosing to *use a tool* instead of answering. That is the agentic loop.
 
 ---
 
 ## Changing the model
 
-All lessons import from `config.py`. Change it once there:
+All lessons import from [common/bedrock_config.py](../../common/bedrock_config.py). Change it once there:
 
 ```python
-MODEL_ID = os.environ.get("MODEL_ID", HAIKU)   # swap HAIKU → SONNET or NOVA_LITE
+MODEL_ID = os.environ.get("MODEL_ID", NOVA_LITE)   # swap NOVA_LITE → HAIKU or SONNET
 ```
 
 Or per-run:
@@ -118,11 +116,10 @@ export MODEL_ID="us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 
 | Error | Fix |
 |---|---|
-| `ResourceNotFoundException ... end of its life` / `marked by provider as Legacy` | Model retired. Run `python 01_list_models.py`, pick a live one, set it in `config.py`. |
+| `ResourceNotFoundException ... end of its life` / `marked by provider as Legacy` | Model retired. Run `python 01_list_models.py`, pick a live one, set it in `common/bedrock_config.py`. |
 | `AccessDeniedException` | Model not enabled in Bedrock → Model access, or wrong region. |
 | `ExpiredToken` / `InvalidClientTokenId` | Credentials expired. Paste a fresh SSO block, or re-run `aws configure`. |
 | `ModuleNotFoundError: No module named 'strands'` | Virtual env not active: `source .venv/bin/activate`. |
-| `ModuleNotFoundError: No module named 'config'` | You ran from inside a subfolder. Run from this folder instead. |
 | Script seems to hang | A tool is waiting for consent — type `y` and press Enter. |
 | Works in one terminal, not another | Credentials are per-terminal. Paste them again. |
 | Worked yesterday, fails today | Almost always expired credentials. Run `python 00_check_setup.py`. |
@@ -148,12 +145,12 @@ Everything runs on your laptop and calls Bedrock per request. All lessons togeth
 .
 ├── GUIDE.html            ← open this first
 ├── README.md
-├── config.py             ← model IDs — change once, applies everywhere
 ├── requirements.txt
 ├── setup.sh / setup.bat
 ├── 00_check_setup.py     ← run this first
 ├── 01_list_models.py     ← when a model is retired
-├── shivank1/             ← Module 1 · 2 lessons
-├── shivank2/             ← Module 2 · 9 lessons
-└── shivank3/             ← Module 3 · capstone
+└── module/               ← lessons 01–11 (Module 1: 01–02, Module 2: 03–11)
+                            test.py = bare boto3 Bedrock call
+The model IDs live in ../../common/bedrock_config.py (change once, applies everywhere).
+The capstone lives in ../../projects/bedrock-travel-planner/
 ```

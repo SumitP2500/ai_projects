@@ -13,6 +13,7 @@ Hands-on notes from learning AI development: small scripts, concept experiments 
 | [Delivery ETA API](projects/delivery-eta-api/README.md) | An ML delivery-time predictor trained and served from one Docker container | Docker, FastAPI, scikit-learn |
 | [Chat with Notes](projects/chat-with-notes/README.md) | RAG over my own notes as two Docker containers (FastAPI app + Chroma) started with Compose | Docker Compose, FastAPI, OpenAI, Chroma |
 | [Tool Agent with Memory](projects/tool-agent-with-memory/README.md) | An agent that calls a private tools service and keeps per-session memory in Redis, as three containers | Docker Compose, FastAPI, OpenAI tool calling, Redis |
+| [Bedrock Travel Planner](projects/bedrock-travel-planner/README.md) | A travel agent that checks weather, builds a packing list and prices the trip, choosing the tool order itself; the capstone of the AWS agents class | AWS Strands SDK, Amazon Bedrock, boto3 |
 
 ![LLM Arena](projects/llm-arena/assets/arena_battle.png)
 ![Smart Shop Assistant](projects/smart-shop-assistant/assets/smart_shop_assistant.png)
@@ -27,7 +28,8 @@ Hands-on notes from learning AI development: small scripts, concept experiments 
 5. **Embeddings**: text as vectors, the base for search and RAG ([02-concepts](02-concepts/rag-basics/README.md)).
 6. **RAG**: chunk, embed, store, retrieve, then answer only from the retrieved text ([chunking and RAG scripts](02-concepts/rag-basics/README.md#indexpy-and-ragpy-day-4), [chat-with-pdf](projects/chat-with-pdf/README.md)).
 7. **Docker**: package a model service in one container, run RAG as two containers with Compose, a volume and a `.env` secret, then split an agent into agent, private tools service and Redis memory ([delivery-eta-api](projects/delivery-eta-api/README.md), [chat-with-notes](projects/chat-with-notes/README.md), [tool-agent-with-memory](projects/tool-agent-with-memory/README.md)).
-8. *Next: memory for the PDF chat, RAG evaluation, RAG as an agent tool.*
+8. **Agents on AWS**: let a framework run the loop. A tool is a Python function with `@tool`, type hints and a docstring the model reads; models are hosted on Amazon Bedrock ([bedrock-agent-fundamentals](02-concepts/bedrock-agent-fundamentals/README.md), [bedrock-travel-planner](projects/bedrock-travel-planner/README.md)).
+9. *Next: memory for the PDF chat, RAG evaluation, RAG as an agent tool, a real weather API for the travel planner.*
 
 The day-by-day story, with the key ideas learned each day, is in [notes/day-log.md](notes/day-log.md).
 
@@ -36,9 +38,9 @@ The day-by-day story, with the key ideas learned each day, is in [notes/day-log.
 | Folder | Contents |
 |---|---|
 | [01-basics/](01-basics/README.md) | Small single-concept scripts (API calls, memory, chains, LangChain agents) |
-| [02-concepts/](02-concepts/rag-basics/README.md) | Study experiments around one idea (embeddings, chunking and a first RAG) |
+| [02-concepts/](02-concepts/rag-basics/README.md) | Study experiments around one idea (embeddings, chunking and a first RAG), plus the [AWS agents course code](02-concepts/bedrock-agent-fundamentals/README.md) |
 | [projects/](projects/) | Complete runnable apps, each with its own README and screenshots |
-| [common/](common/web_scraper.py) | Helper code shared between scripts and projects |
+| [common/](common/web_scraper.py) | Helper code shared between scripts and projects (`web_scraper.py`, and `bedrock_config.py` with the Bedrock model IDs) |
 | [notes/](notes/day-log.md) | Day log, reading lists and practice assignments (day-wise) |
 | [docs/](docs/project-template.md) | The README template every new project follows |
 
@@ -57,7 +59,7 @@ Run scripts from the repo root, for example `py 01-basics\memory_chat.py`. Run t
 
 ## API keys
 
-API keys live in a local `.env` file that is **git-ignored** and never committed. [.env.example](.env.example) lists the names:
+API keys live in a local `.env` file that is **git-ignored** and never committed. [.env.example](.env.example) lists the names. The AWS lessons use no key file at all: credentials come from `aws configure` (stored in `~/.aws`, outside the repo) or from your terminal's environment variables.
 
 ```
 GROQ_API_KEY=your_groq_key_here

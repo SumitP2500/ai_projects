@@ -9,6 +9,7 @@ A day-wise log of what I build while learning AI. Each day has a short summary h
 | [Day 3](#day-3) | Agents with LangChain (`create_agent`, one tool then four), and embeddings with cosine similarity as the first step towards RAG |
 | [Day 4](#day-4) | RAG end to end: chunking, a Chroma vector store, retrieve-then-answer, and a Chat with your PDF app that cites page numbers |
 | [Day 5](#day-5) | Docker: an ML model in one container, a RAG chatbot as two containers with Compose and a volume, and a tool-calling agent as three containers with Redis memory |
+| [Day 6](#day-6) | AI agents on AWS: the Strands SDK on Amazon Bedrock, a function turned into a tool with `@tool`, nine tool lessons, and a travel-assistant capstone |
 
 ---
 
@@ -177,5 +178,46 @@ Practice: [assignments.md](assignments.md#day-5) has five follow-up assignments 
 ![Tool Agent with Memory containers](../projects/tool-agent-with-memory/assets/tool_agent_docker.png)
 ![Tool Agent two tool calls](../projects/tool-agent-with-memory/assets/tool_agent_tool_call.png)
 ![Tool Agent memory follow-up](../projects/tool-agent-with-memory/assets/tool_agent_memory_followup.png)
+
+---
+
+## Day 6
+
+**Agents on AWS.** A hands-on masterclass on building agents with the AWS Strands SDK, with the models hosted on Amazon Bedrock. After building the agent loop by hand on Days 2 and 5, this day lets a framework run it: the code is only a model, some tools and a system prompt. Everything runs on the laptop and calls Bedrock per request, so the whole course costs a fraction of a cent.
+
+| # | Project | Type | What it does | Details |
+|---|---|---|---|---|
+| 1 | Bedrock Agent Fundamentals | Course code, 11 lessons | A readiness check, a model lister and 11 numbered lessons: hello-world agents (Strands and LangGraph), `@tool`, a tip calculator, multi-tool and pre-built tools, `use_aws`, custom, class-based and async tools | [02-concepts/bedrock-agent-fundamentals](../02-concepts/bedrock-agent-fundamentals/README.md) |
+| 2 | Bedrock Travel Planner | Project (capstone) | An agent with three custom tools (weather, packing list, cost) plus the pre-built `calculator`; it works out the order itself and says whether the trip fits the budget | [projects/bedrock-travel-planner](../projects/bedrock-travel-planner/README.md) |
+
+The folder also holds `GUIDE.html`, the full teaching companion with diagrams, and `test.py`, a bare `boto3` call to Bedrock with no agent at all.
+
+Libraries and tools used: `strands-agents`, `strands-agents-tools`, `boto3`, `langchain`, `langchain-aws`, `langgraph`, the AWS CLI, Amazon Bedrock (Amazon Nova Lite, Claude Haiku 4.5, Claude Sonnet 4.5).
+
+Key ideas learned:
+
+- **RAG answers questions, agents accomplish goals**: RAG fetches better information for the model; an agent can also act, check the result and try again.
+- **Each level adds one thing**: plain LLM, then memory (chatbot), then retrieval (RAG chatbot), then tools plus a reasoning loop (agent), then several cooperating agents.
+- **An agent is a loop**: the agent asks the model, the model reasons and picks a tool, the agent runs it, the result goes back, and it repeats until the job is done. In the LangGraph lesson the empty `ai:` line in the output is the model choosing a tool instead of answering.
+- **Brain, hands and coordinator**: the LLM decides, the tools act, the agent carries messages between them.
+- **A tool is a function plus three things**: the `@tool` decorator, type hints and a docstring. The docstring is the manual the model reads to decide when to call it, so a vague one ("Does a thing.") makes the agent stop using the tool.
+- **The agent understands intent, not keywords**: one `calculate_tip` function handles "15% tip on $42" and "split between 3 people" with no regex and no intent classifier.
+- **Planning comes free**: given `get_sales_data`, `analyze_sales` and `send_email`, the agent chose the order without being told. Build small single-purpose tools and let the agent sequence them.
+- **Pre-built tools save work**: `calculator`, `http_request`, `file_write` and `use_aws` from `strands_tools`. A system prompt gives standing instructions across requests.
+- **Safety by consent**: sensitive tools pause and ask before running; `BYPASS_TOOL_CONSENT` turns that off. `use_aws` can change real resources, so use read-only requests in a sandbox account.
+- **Class-based tools share a resource**: tools grouped in a class can share one database connection instead of opening one per call.
+- **Async tools run in parallel**: three 2-second warehouse lookups take about 2 seconds, not 6.
+- **MCP and A2A are different things**: MCP connects an agent to tools and data ("USB for AI tools"); A2A connects an agent to other agents through an agent card. Only introduced, not built.
+- **The AWS stack has three layers**: the framework (Strands), the runtime (Lambda, ECS, Bedrock AgentCore) and the models (Bedrock).
+- **Retired models are the common failure**: `ResourceNotFoundException ... end of its life`. List the live models, pick one with the `us.` inference-profile prefix and change it once in `common/bedrock_config.py`.
+- **Credentials are per terminal and expire**: SSO credentials last a few hours; environment variables override anything saved by `aws configure`. They belong in `~/.aws/credentials` or the environment, never in a repo, a chat or a screenshot.
+
+Next: replace the mock weather with a real API, group the travel tools in a class, make them async, and add `file_write` to save an itinerary.
+
+Readings: [readings/day6.md](readings/day6.md) has a short free reading list (about 80 minutes) for Day 6.
+
+Practice: [assignments.md](assignments.md#day-6) has five follow-up assignments for Day 6.
+
+Personal class notes: [private notes repo](https://github.com/SumitP2500/notes/tree/main/ai_projects) (private, owner access only).
 
 [← Back to main README](../README.md)

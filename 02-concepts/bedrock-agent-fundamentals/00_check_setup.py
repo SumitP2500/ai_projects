@@ -62,7 +62,9 @@ def check_region():
 def check_bedrock():
     try:
         import boto3
-        from config import MODEL_ID
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, so `common` is importable
+        from common.bedrock_config import MODEL_ID
         client = boto3.client("bedrock", region_name="us-east-1")
         models = client.list_foundation_models()["modelSummaries"]
         print(f"{OK} Bedrock reachable — {len(models)} models listed")
@@ -83,7 +85,7 @@ def check_bedrock():
                             "tick Claude Haiku 4.5 (region us-east-1)")
         elif "ResourceNotFound" in msg or "Legacy" in msg:
             problems.append("Model retired. Run: python 01_list_models.py, pick a live "
-                            "one, and set it in config.py")
+                            "one, and set it in common/bedrock_config.py")
         else:
             problems.append(f"Bedrock error: {msg[:160]}")
 
@@ -105,4 +107,4 @@ if problems:
     sys.exit(1)
 else:
     print("\nAll checks passed. You're ready — start with:")
-    print("    python shivank1/01_hello_world_agent.py\n")
+    print("    python module/01_hello_world_agent.py\n")

@@ -3,15 +3,16 @@
 Shows that the agent understands INTENT, not keywords. All three phrasings
 at the bottom work without any extra code — no regex, no intent classifier.
 
-    python shivank2/02_tip_calculator.py
+    python module/04_tip_calculator.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 @tool

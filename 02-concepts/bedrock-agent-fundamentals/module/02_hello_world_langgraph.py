@@ -13,16 +13,17 @@ WHAT TO LOOK FOR in the output:
 That empty `ai:` line is the model deciding to act instead of replying.
 That IS the agentic loop.
 
-    python shivank1/02_hello_world_langgraph.py
+    python module/02_hello_world_langgraph.py
 """
 
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root, so `common` is importable
 
 from langchain.chat_models import init_chat_model
 from langchain.tools import tool
 from langgraph.prebuilt import create_react_agent
-from config import MODEL_ID
+from common.bedrock_config import MODEL_ID
 
 
 # Define a simple tool

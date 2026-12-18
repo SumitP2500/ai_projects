@@ -145,7 +145,7 @@ docker compose down -v            # stop and delete the vector data
 
 ![Both containers running in Docker Desktop](assets/chat_with_notes_docker.png)
 
-Both containers running: Chroma on 8001:8000 and the app on 8000:8000. The screenshot was taken before the project was renamed, so it shows the old names (`rag-chatgpt`, `scalergpt-chroma`, `scalergpt-app`); after `docker compose up -d --build` they are `chat-with-notes`, `chat-with-notes-chroma` and `chat-with-notes-app`.
+Both containers running: Chroma on 8001:8000 and the app on 8000:8000. The screenshot was taken before the project was renamed, so it shows the old names (`rag-chatgpt` and two older container names, partly masked); after `docker compose up -d --build` they are `chat-with-notes`, `chat-with-notes-chroma` and `chat-with-notes-app`.
 
 ![POST /ask](assets/chat_with_notes_question.png)
 
